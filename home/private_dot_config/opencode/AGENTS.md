@@ -17,7 +17,7 @@
 Use these guidelines when producing **ANY** text.
 
 - Write in simple B1-level English.
-- Write the text short and to the point. No filler.
+- Write the text to be short and precise. Don't write any filler.
 - Write in simple terms.
 - Explain complex topics step by step, in the order events or reasoning occurred. Include the cause,
   effect, and relevant evidence for each important step.

@@ -1,0 +1,22 @@
+# sshd runs this file on each login; output must go to stderr only
+# see https://man.openbsd.org/sshd.8#SSHRC
+
+# point a fixed path at the newest forwarded agent, so tmux panes from older
+# logins keep working; tmux.conf sets SSH_AUTH_SOCK to this path, because tmux
+# passes a new SSH_AUTH_SOCK only to new panes
+# see https://github.com/tmux/tmux/wiki/FAQ#how-do-i-use-ssh-agent1-with-tmux
+# see https://man.openbsd.org/tmux.1#GLOBAL_AND_SESSION_ENVIRONMENT
+if [ -S "$SSH_AUTH_SOCK" ] && [ "$SSH_AUTH_SOCK" != "$HOME/.ssh/ssh_auth_sock" ]; then
+    ln -sf "$SSH_AUTH_SOCK" "$HOME/.ssh/ssh_auth_sock"
+fi
+
+# sshd skips xauth when this file exists, so X11 forwarding must be set up here;
+# the snippet comes from the sshd man page
+# see https://man.openbsd.org/sshd.8#SSHRC
+if read -r proto cookie && [ -n "$DISPLAY" ]; then
+    if [ "$(echo "$DISPLAY" | cut -c1-10)" = 'localhost:' ]; then
+        echo add "unix:$(echo "$DISPLAY" | cut -c11-)" "$proto" "$cookie"
+    else
+        echo add "$DISPLAY" "$proto" "$cookie"
+    fi | xauth -q -
+fi

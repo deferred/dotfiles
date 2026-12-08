@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.airdrop-to-tmp</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ .chezmoi.destDir | html }}/Library/Application Support/local.airdrop-to-tmp/AirDrop to Temp.app/Contents/MacOS/airdrop-to-tmp</string>
+    <string>{{ .chezmoi.destDir | html }}/Downloads</string>
+    <string>/private/tmp</string>
+    <string>{{ .chezmoi.destDir | html }}/Library/Application Support/local.airdrop-to-tmp/first-run</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+    <key>Crashed</key>
+    <true/>
+  </dict>
+
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+
+  <key>StandardErrorPath</key>
+  <string>{{ .chezmoi.destDir | html }}/Library/Logs/local.airdrop-to-tmp.log</string>
+
+  <key>Umask</key>
+  <integer>63</integer>
+</dict>
+</plist>

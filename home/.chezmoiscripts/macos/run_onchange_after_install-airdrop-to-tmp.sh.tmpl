@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Installing AirDrop to Temp agent' quiet "$@"
+
+# rebuild and reload when the source or either plist changes
+# {{ include "Library/Application Support/local.airdrop-to-tmp/airdrop-to-tmp.swift" | sha256sum }}
+# {{ include "Library/Application Support/local.airdrop-to-tmp/Info.plist" | sha256sum }}
+# {{ includeTemplate "Library/LaunchAgents/local.airdrop-to-tmp.plist.tmpl" . | sha256sum }}
+
+home={{ .chezmoi.destDir | quote }}
+label=local.airdrop-to-tmp
+support="$home/Library/Application Support/$label"
+app="$support/AirDrop to Temp.app"
+plist="$home/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+
+/usr/bin/plutil -lint "$plist" "$support/Info.plist"
+mkdir -p "$home/Library/Logs"
+
+# build and sign a complete bundle before replacing the installed one
+stage=$(mktemp -d "$support/.build.XXXXXXXX")
+trap '/usr/bin/trash "$stage"' EXIT
+new="$stage/AirDrop to Temp.app"
+mkdir -p "$new/Contents/MacOS"
+/usr/bin/swiftc -swift-version 6 -O -warnings-as-errors -framework CoreServices \
+	-o "$new/Contents/MacOS/airdrop-to-tmp" "$support/airdrop-to-tmp.swift"
+cp "$support/Info.plist" "$new/Contents/Info.plist"
+/usr/bin/codesign --force --sign - "$new"
+/usr/bin/codesign --verify --strict "$new"
+if [[ -e "$app" ]]; then
+	mv "$app" "$stage/previous.app"
+fi
+mv "$new" "$app"
+
+if [[ "$home" == "$HOME" ]] && /bin/launchctl print "$domain" >/dev/null 2>&1; then
+	/bin/launchctl bootout "$domain/$label" 2>/dev/null || true
+	/bin/launchctl bootstrap "$domain" "$plist"
+fi

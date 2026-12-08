@@ -39,6 +39,8 @@ register_rules() {
 	float_app '^Steam$'
 	float_app '^Microsoft Teams$' 'AXSystemDialog'
 	float_app '^Slack$' 'AXSystemDialog'
+	# let Telegram place its untitled context menu under the pointer
+	yabai_soft -m rule --add app='^Telegram$' title='^$' manage=off
 
 	send_app '^Safari$' '^web'
 	send_app '^Firefox$' '^web'
@@ -49,7 +51,7 @@ register_rules() {
 	send_app '^Things$' '^productivity'
 	send_app '^Slack$' 'messaging'
 	send_app '^Microsoft Teams$' 'messaging'
-	send_app '^Telegram$' 'messaging'
+	yabai_soft -m rule --add app='^Telegram$' title='.+' space=messaging
 	send_app '^FaceTime$' 'messaging'
 	send_app '^Spark Desktop$' '^mail'
 	send_app '^Microsoft Outlook$' 'mail'

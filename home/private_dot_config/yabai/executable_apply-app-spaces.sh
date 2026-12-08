@@ -8,13 +8,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/bootstrap.sh"
 apply_app_spaces() {
 	log_info "applying space rules to existing windows"
 
-	local rules app space
+	local rules app space title
 	rules="$(yabai_json -m rule --list)" || return 1
 
-	while IFS=$'\t' read -r app space; do
+	# keep title filters but do not follow windows when restoring their spaces
+	while IFS=$'\t' read -r app space title; do
 		log_info "applying space $space to $app"
-		yabai_soft -m rule --apply app="$app" space="$space"
-	done < <(jq -r '.[] | select(.space > 0) | "\(.app)\t\(.space)"' <<<"$rules")
+		yabai_soft -m rule --apply app="$app" ${title:+"title=$title"} space="$space"
+	# join instead of @tsv, which would double the backslashes in regexes
+	done < <(jq -r '.[] | select(.space > 0) | [.app, (.space | tostring), (.title // "")] | join("\t")' <<<"$rules")
 }
 
 # let the spec suite source this file without running it

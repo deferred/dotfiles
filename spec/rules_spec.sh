@@ -9,7 +9,8 @@ setup() {
 			{"app":"^Safari$","space":1},
 			{"app":"^Alacritty$","space":2},
 			{"app":"^Slack$","space":6},
-			{"app":"^Telegram$","space":6},
+			{"app":"^Telegram$","title":"^$","space":0},
+			{"app":"^Telegram$","title":".+","space":6},
 			{"app":"^Spotify$","space":8}
 		]'
 }
@@ -47,8 +48,9 @@ Describe 'remove_all_rules'
 It 'removes one rule per entry, always at index 0'
 When call remove_all_rules
 The status should be success
-The output should include 'removing 6 existing rules'
+The output should include 'removing 7 existing rules'
 The result of function commands should equal '-m rule --remove 0
+-m rule --remove 0
 -m rule --remove 0
 -m rule --remove 0
 -m rule --remove 0
@@ -67,7 +69,7 @@ When call remove_all_rules
 The status should be success
 The stdout should be present
 The stderr should include '[WARN]'
-The lines of result of function commands should equal 6
+The lines of result of function commands should equal 7
 End
 End
 End
@@ -80,7 +82,8 @@ It 'sends the messaging apps to the messaging label'
 When call register_rules
 The status should be success
 The result of function commands should include 'app=^Slack$ space=messaging'
-The result of function commands should include 'app=^Telegram$ space=messaging'
+The result of function commands should include 'app=^Telegram$ title=.+ space=messaging'
+The result of function commands should not include 'app=^Telegram$ space=messaging'
 The result of function commands should include 'app=^Microsoft Teams$ space=messaging'
 End
 
@@ -95,6 +98,7 @@ When call register_rules
 The status should be success
 The result of function commands should include 'app=^Calculator$ manage=off'
 The result of function commands should include 'app=^Slack$ subrole=AXSystemDialog manage=off'
+The result of function commands should include 'app=^Telegram$ title=^$ manage=off'
 End
 
 Context 'when yabai rejects one rule'
@@ -169,7 +173,8 @@ It 'applies every rule that targets a real space'
 When call apply_app_spaces
 The status should be success
 The result of function commands should include '-m rule --apply app=^Slack$ space=6'
-The result of function commands should include '-m rule --apply app=^Telegram$ space=6'
+The result of function commands should include '-m rule --apply app=^Telegram$ title=.+ space=6'
+The result of function commands should not include '-m rule --apply app=^Telegram$ space=6'
 The result of function commands should include '-m rule --apply app=^Spotify$ space=8'
 End
 
@@ -183,6 +188,18 @@ It 'logs each application'
 When call apply_app_spaces
 The status should be success
 The output should include 'applying space 6 to ^Slack$'
+End
+
+Context 'when a regex contains backslashes'
+backslash_rule() { RULES_JSON='[{"app":"^Foo\\.app$","title":"x \\(y\\)","space":3}]'; }
+Before 'backslash_rule'
+
+It 'passes the regexes through unchanged'
+When call apply_app_spaces
+The status should be success
+The stdout should be present
+The result of function commands should equal '-m rule --apply app=^Foo\.app$ title=x \(y\) space=3'
+End
 End
 
 Context 'when a single move fails'

@@ -153,6 +153,9 @@ defaults write com.apple.finder FXDefaultSearchScope -string "SCcf"
 # Use list view in all Finder windows by default
 # Four-letter codes for the other view modes: `icnv`, `clmv`, `glyv`
 defaults write com.apple.finder FXPreferredViewStyle -string "Nlsv"
+# search windows and Recents store separate view preferences
+defaults write com.apple.finder FXPreferredSearchViewStyle -string "Nlsv"
+defaults write com.apple.finder SearchRecentsSavedViewStyle -string "Nlsv"
 
 # Remove items from Trash after 30 days
 defaults write com.apple.finder FXRemoveOldTrashItems -bool true

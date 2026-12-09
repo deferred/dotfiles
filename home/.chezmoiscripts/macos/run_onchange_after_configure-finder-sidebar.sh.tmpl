@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Configuring Finder sidebar' quiet "$@"
+
+# rerun when the configurator changes
+# {{ include "Library/Application Support/local.finder-sidebar/configure.swift" | sha256sum }}
+
+home={{ .chezmoi.destDir | quote }}
+if [[ "$home" != "$HOME" ]]; then
+	exit 0
+fi
+
+source_file="$home/Library/Application Support/local.finder-sidebar/configure.swift"
+stage=$(mktemp -d "${TMPDIR:-/tmp}/local.finder-sidebar.XXXXXXXX")
+trap '/usr/bin/trash "$stage"' EXIT
+
+/usr/bin/swiftc -swift-version 6 -O -warnings-as-errors \
+	-o "$stage/configure" "$source_file"
+/usr/bin/sfltool resetlist com.apple.LSSharedFileList.TopSidebarSection
+"$stage/configure"
+
+/usr/bin/killall Finder &> /dev/null || true

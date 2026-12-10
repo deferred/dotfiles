@@ -1,11 +1,16 @@
 #include <CoreGraphics/CoreGraphics.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <math.h>
+#include <signal.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+
+extern char **environ;
 
 enum { preparation_seconds = 5, capture_seconds = 8, max_samples = 32, marker_samples = 6 };
 
@@ -48,6 +53,20 @@ static bool matches_marker(const struct sample *s) {
            fabs(s[5].position.y - s[1].position.y) <= 4;
 }
 
+static void focus_display(CGDirectDisplayID display) {
+    const char *home = getenv("HOME");
+    char script[PATH_MAX];
+    if (!home || snprintf(script, sizeof(script), "%s/.config/karabiner/uc-focus-display.sh", home) >= (int)sizeof(script)) {
+        fputs("Could not locate uc-focus-display.sh\n", stderr);
+        return;
+    }
+    char id[16];
+    snprintf(id, sizeof(id), "%u", display);
+    char *args[] = {script, id, NULL};
+    int error = posix_spawn(NULL, script, NULL, NULL, args, environ);
+    if (error) fprintf(stderr, "Could not start uc-focus-display.sh: %s\n", strerror(error));
+}
+
 static void check_marker(struct capture *capture, struct sample event) {
     size_t n = sizeof(capture->marker) / sizeof(capture->marker[0]);
     if (capture->marker_count == n) {
@@ -76,6 +95,7 @@ static void check_marker(struct capture *capture, struct sample event) {
             CGError error = CGWarpMouseCursorPosition(center);
             if (error == kCGErrorSuccess) printf("Centered on display %u\n", displays[i]);
             else fprintf(stderr, "Could not center on display %u: %d\n", displays[i], error);
+            focus_display(displays[i]);
         }
         fflush(stdout);
         return;
@@ -117,6 +137,11 @@ int main(int argc, char **argv) {
     }
     struct capture capture = {.mode = !strcmp(argv[1], "center") ? center_marker :
                                       !strcmp(argv[1], "detect") ? detect_marker : capture_moves};
+    if (capture.mode == center_marker &&
+        sigaction(SIGCHLD, &(struct sigaction){.sa_handler = SIG_DFL, .sa_flags = SA_NOCLDWAIT}, NULL) < 0) {
+        perror("uc-observe: sigaction");
+        return EXIT_FAILURE;
+    }
     CGEventMask events = CGEventMaskBit(kCGEventMouseMoved);
     if (capture.mode == capture_moves) {
         printf("%s: get ready; capture starts in %d seconds.\n", argv[1], preparation_seconds);

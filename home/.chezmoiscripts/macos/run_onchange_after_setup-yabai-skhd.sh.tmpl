@@ -10,7 +10,11 @@ task_script 'Setting up yabai and skhd' live "$@"
 # https://github.com/koekeishiya/yabai/wiki/Installing-yabai-(latest-release)#configure-scripting-addition
 yabai_bin=$(which yabai)
 yabai_hash=$(shasum -a 256 "$yabai_bin" | cut -d " " -f 1)
-echo "$(whoami) ALL=(root) NOPASSWD: sha256:$yabai_hash $yabai_bin --load-sa" | sudo tee /private/etc/sudoers.d/yabai >/dev/null
+sudoers_file=$(mktemp "${TMPDIR:-/tmp}/yabai-sudoers.XXXXXXXX")
+trap '/usr/bin/trash "$sudoers_file"' EXIT
+printf '%s ALL=(root) NOPASSWD: sha256:%s %s --load-sa\n' "$(whoami)" "$yabai_hash" "$yabai_bin" > "$sudoers_file"
+/usr/sbin/visudo -c -f "$sudoers_file"
+sudo /usr/bin/install -o root -g wheel -m 0440 "$sudoers_file" /private/etc/sudoers.d/yabai
 
 yabai --start-service
 skhd --start-service

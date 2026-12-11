@@ -40,6 +40,10 @@ On the Mac that owns the keyboard, reinstall the handoff helper and opt in:
 ```
 
 After a hotkey crossing, the helper checks whether the keyboard followed the pointer. If needed, it sends one virtual
-button 4 click and checks again. Test in a text editor first: apps that use mouse button 4 may react to the click.
+button 8 press and release and checks again. Apps that handle extra mouse buttons may react. Yabai focuses the window
+under the pointer, or a visible window on the arrival display if the pointer is over empty space.
 Check that `Option+1` runs on the destination Mac without a manual click. Remove the `uc-keyboard-focus` flag to disable
 this behavior.
+
+If the receiving Mac runs `uc-observe center` from `uc-probe`, install the updated `uc-focus-display.sh` at
+`~/.config/karabiner/uc-focus-display.sh`. The running receiver uses that script on the next handoff without a rebuild.

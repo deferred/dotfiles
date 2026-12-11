@@ -23,7 +23,7 @@ enum {
     version_mismatch = 3, pointing_ready = 5, keyboard_remote = 1, pointer_remote = 2,
     report_bytes = 8, max_frame_bytes = 2048, step = 96, interval_ms = 8,
     marker_interval_ms = 40, marker_settle_ms = 80,
-    focus_button = 1u << (4 - 1), first_probe_button = 6, last_probe_button = 31,
+    focus_button_number = 8, first_probe_button = 6, last_probe_button = 31,
     focus_settle_ms = 80, focus_press_ms = 10, focus_timeout_ms = 250,
     startup_ms = 2500, sweep_ms = 600, heartbeat_ms = 4000, reconnect_ms = 1000,
 };
@@ -170,16 +170,17 @@ static char marker_probe(struct stream *s, int token) {
     return 'O';
 }
 
-static char focus_keyboard(struct stream *s, int token, bool remote, uint32_t button) {
+static char focus_keyboard(struct stream *s, int token, bool remote, unsigned probe) {
+    uint32_t button = UINT32_C(1) << ((probe ? probe : focus_button_number) - 1);
     uint64_t state;
     if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
     if (((state & pointer_remote) != 0) != remote) return 'S';
-    if (((state & keyboard_remote) != 0) == remote) return button == focus_button ? 'O' : 'I';
+    if (((state & keyboard_remote) != 0) == remote) return probe ? 'I' : 'O';
 
     nanosleep(&(struct timespec){.tv_nsec = focus_settle_ms * 1000000L}, NULL);
     if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
     if (((state & pointer_remote) != 0) != remote) return 'S';
-    if (((state & keyboard_remote) != 0) == remote) return button == focus_button ? 'O' : 'I';
+    if (((state & keyboard_remote) != 0) == remote) return probe ? 'I' : 'O';
     if (!point(s, 0, 0, button)) return 'E';
     nanosleep(&(struct timespec){.tv_nsec = focus_press_ms * 1000000L}, NULL);
     if (!point(s, 0, 0, 0)) return 'E';
@@ -241,8 +242,7 @@ static void serve_request(int listener, struct stream *s, uid_t uid, int token) 
             } else if (command == 'M') {
                 response = s->ready ? marker_probe(s, token) : 'N';
             } else if (command == 'F' || command == 'H' || probe) {
-                uint32_t button = probe ? UINT32_C(1) << (probe - 1) : focus_button;
-                response = s->ready ? focus_keyboard(s, token, command != 'H', button) : 'N';
+                response = s->ready ? focus_keyboard(s, token, command != 'H', probe) : 'N';
             }
             send(fd, &response, 1, MSG_DONTWAIT);
         }
@@ -329,7 +329,9 @@ static int control_request(char command) {
                 fprintf(stderr, "uc-handoff: button %u did not transfer keyboard control\n", probe);
                 return 2;
             }
-            return fail("button 4 did not transfer keyboard control; click the destination manually");
+            fprintf(stderr, "uc-handoff: button %u did not transfer keyboard control; click the destination manually\n",
+                    (unsigned)focus_button_number);
+            return EXIT_FAILURE;
         case 'S': return fail(command == 'M' ? "marker requires the pointer to stay on the other Mac" :
                                               "pointer is not on the expected Mac");
         case 'T': return fail("no handoff after 600 ms of DriverKit movement");

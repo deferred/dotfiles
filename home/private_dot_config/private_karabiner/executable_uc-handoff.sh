@@ -51,14 +51,14 @@ if [[ "$pointer" == remote ]]; then
         has_neighbor east || exit 0
         cross return-west
     fi
-    display=$(yabai -m query --displays --display mouse)
-    display_id=$(jq -er '.id | select(type == "number")' <<< "$display")
+    display_id=$(yabai -m query --displays --display mouse | jq -er '.id | select(type == "number")')
     "$client" center "$display_id"
-    if jq -e '."has-focus" == false' <<< "$display" >/dev/null; then
-        yabai -m display --focus mouse
+    focus_status=0
+    focus_keyboard local || focus_status=$?
+    if [[ -x "$config_dir/uc-focus-display.sh" ]]; then
+        "$config_dir/uc-focus-display.sh" "$display_id"
     fi
-    focus_keyboard local
-    exit 0
+    exit "$focus_status"
 fi
 
 if result=$(yabai -m query --displays --display "$direction" 2>&1); then

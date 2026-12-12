@@ -21,7 +21,7 @@ enum {
     frame_request = 4, frame_response = 5,
     protocol_version = 7, init_pointing = 3, post_pointing = 11,
     version_mismatch = 3, pointing_ready = 5, keyboard_remote = 1, pointer_remote = 2,
-    report_bytes = 8, max_frame_bytes = 2048, step = 96, interval_ms = 8,
+    report_bytes = 8, max_frame_bytes = 2048, step = 127, interval_ms = 4,
     focus_button_number = 8,
     focus_settle_ms = 80, focus_press_ms = 10, focus_timeout_ms = 250,
     startup_ms = 2500, sweep_ms = 600, heartbeat_ms = 4000, reconnect_ms = 1000,

@@ -3,11 +3,11 @@
 
 Describe 'uc-focus-display.sh'
 setup() {
-    WORK_DIR="$(mktemp -d)"
-    COMMANDS_FILE="$WORK_DIR/commands"
-    SCRIPT="$PWD/home/private_dot_config/private_karabiner/executable_uc-focus-display.sh"
-    export COMMANDS_FILE SCRIPT
-    cat > "$WORK_DIR/yabai" <<'STUB'
+	WORK_DIR="$(mktemp -d)"
+	COMMANDS_FILE="$WORK_DIR/commands"
+	SCRIPT="$PWD/home/private_dot_config/private_karabiner/executable_uc-focus-display.sh"
+	export COMMANDS_FILE SCRIPT
+	cat >"$WORK_DIR/yabai" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$COMMANDS_FILE"
 case "$*" in
@@ -35,9 +35,9 @@ case "$*" in
         ;;
 esac
 STUB
-    chmod +x "$WORK_DIR/yabai"
-    PATH="$WORK_DIR:$PATH"
-    export PATH
+	chmod +x "$WORK_DIR/yabai"
+	PATH="$WORK_DIR:$PATH"
+	export PATH
 }
 cleanup() { rm -rf "$WORK_DIR"; }
 BeforeEach 'setup'
@@ -47,36 +47,45 @@ commands() { cat "$COMMANDS_FILE"; }
 run_focus() { bash "$SCRIPT" 42; }
 
 Context 'when an eligible window is under the pointer'
-set_under_pointer() { FOCUS_CASE=under-pointer; export FOCUS_CASE; }
+set_under_pointer() {
+	FOCUS_CASE=under-pointer
+	export FOCUS_CASE
+}
 Before 'set_under_pointer'
 
 It 'focuses that window'
-    When run run_focus
-    The status should be success
-    The result of function commands should include '-m window --focus 501'
-    The result of function commands should not include '--space 7'
+When run run_focus
+The status should be success
+The result of function commands should include '-m window --focus 501'
+The result of function commands should not include '--space 7'
 End
 End
 
 Context 'when the pointer is over empty space'
-set_fallback() { FOCUS_CASE=fallback; export FOCUS_CASE; }
+set_fallback() {
+	FOCUS_CASE=fallback
+	export FOCUS_CASE
+}
 Before 'set_fallback'
 
 It 'focuses the first eligible visible window'
-    When run run_focus
-    The status should be success
-    The result of function commands should include '-m window --focus 601'
+When run run_focus
+The status should be success
+The result of function commands should include '-m window --focus 601'
 End
 End
 
 Context 'when the display has no eligible visible windows'
-set_empty() { FOCUS_CASE=empty; export FOCUS_CASE; }
+set_empty() {
+	FOCUS_CASE=empty
+	export FOCUS_CASE
+}
 Before 'set_empty'
 
 It 'leaves the pointer centered and succeeds'
-    When run run_focus
-    The status should be success
-    The result of function commands should not include '--focus'
+When run run_focus
+The status should be success
+The result of function commands should not include '--focus'
 End
 End
 End

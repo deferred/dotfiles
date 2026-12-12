@@ -15,11 +15,13 @@ Use the Worktrunk CLI `wt` to create a new worktree with a fresh branch.
 1. **Ask for a branch name** if the user did not provide one.
 
 2. **Fetch the latest**:
+
    ```bash
    git fetch origin
    ```
 
 3. **Create the worktree**:
+
    ```bash
    wt switch --create <branch-name> --base origin/HEAD --yes --no-cd
    ```

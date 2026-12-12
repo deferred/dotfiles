@@ -61,7 +61,7 @@ repos:
           - home/private_dot_config/astronvim/dot_stylua.toml
 
   - repo: https://github.com/rvben/rumdl-pre-commit
-    rev: v0.1.43
+    rev: v0.4.2
     hooks:
       - id: rumdl-fmt
         name: format markdown

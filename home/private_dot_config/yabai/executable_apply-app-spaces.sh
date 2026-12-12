@@ -15,7 +15,7 @@ apply_app_spaces() {
 	while IFS=$'\t' read -r app space title; do
 		log_info "applying space $space to $app"
 		yabai_soft -m rule --apply app="$app" ${title:+"title=$title"} space="$space"
-	# join instead of @tsv, which would double the backslashes in regexes
+		# join instead of @tsv, which would double the backslashes in regexes
 	done < <(jq -r '.[] | select(.space > 0) | [.app, (.space | tostring), (.title // "")] | join("\t")' <<<"$rules")
 }
 

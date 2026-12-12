@@ -43,7 +43,10 @@ exec 3>"$in/project/deep/tree/data"
 for ((i = 0; i < 12; i++)); do
 	printf '%s\n' "$i" >&3
 	sleep 1
-	[[ -d "$in/project" ]] || { printf 'folder moved during nested writes\n' >&2; exit 1; }
+	[[ -d "$in/project" ]] || {
+		printf 'folder moved during nested writes\n' >&2
+		exit 1
+	}
 done
 exec 3>&-
 [[ -f "$out/single.txt" ]]

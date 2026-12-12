@@ -8,9 +8,8 @@
   timeout, keep an initially local timeout as an error, retain `ready`, `status`, `stage-west`, `stage-east`,
   `focus-local`, and `focus-remote`, and remove marker, probe-button, `cross-east`, `return-west`, and local `center`
   commands. Simplify `focus_keyboard` to fixed button 8 while preserving its state checks. From the repository root,
-  verify `/usr/bin/xcrun clang -std=c17 -Wall -Wextra -Werror -fsyntax-only -framework CoreGraphics
-  home/private_dot_config/private_karabiner/private_uc-handoff.c` exits 0. Use the link-free syntax check without
-  `-framework CoreGraphics`, because `-fsyntax-only` does not link frameworks.
+  verify `/usr/bin/xcrun clang -std=c17 -Wall -Wextra -Werror -fsyntax-only
+  home/private_dot_config/private_karabiner/private_uc-handoff.c` exits 0.
 - [x] 1.2 Update `home/private_dot_config/private_karabiner/executable_install-uc-handoff.sh` after task 1.1 so its
   messages and installation apply to any participating Mac, the installed daemon and client use the same helper path,
   readiness is still checked before success, and the one-time legacy sudoers neutralization remains without any runtime

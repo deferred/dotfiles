@@ -1,0 +1,3 @@
+presets:
+  - path: /Users/danil/.config/openspec
+    use: [default]

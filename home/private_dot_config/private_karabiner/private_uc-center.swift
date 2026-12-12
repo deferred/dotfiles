@@ -5,6 +5,7 @@ import Network
 
 private let port: NWEndpoint.Port = 49372
 private let timeout: DispatchTimeInterval = .milliseconds(500)
+private let focusTimeout: DispatchTimeInterval = .seconds(2)
 private let label = "local.uc-center"
 private let directions = ["west", "east"]
 private let config = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
@@ -35,7 +36,7 @@ private func proof(for challenge: Data, action: UInt8, key: SymmetricKey) -> Dat
     Data(HMAC<SHA256>.authenticationCode(for: Data([action]) + challenge, using: key))
 }
 
-private func center() -> Bool {
+private func arrive() -> Bool {
     guard let event = CGEvent(source: nil) else { return false }
     let point = event.location
     var displays = [CGDirectDisplayID](repeating: 0, count: 32)
@@ -44,7 +45,26 @@ private func center() -> Bool {
           let display = displays.prefix(Int(count)).first(where: { CGDisplayBounds($0).contains(point) })
     else { return false }
     let bounds = CGDisplayBounds(display)
-    return CGWarpMouseCursorPosition(CGPoint(x: bounds.midX, y: bounds.midY)) == .success
+    guard CGWarpMouseCursorPosition(CGPoint(x: bounds.midX, y: bounds.midY)) == .success else { return false }
+
+    let focus = Process()
+    focus.executableURL = config.appendingPathComponent("uc-focus-display.sh")
+    focus.arguments = [String(display)]
+    do {
+        try focus.run()
+    } catch {
+        return false
+    }
+    let deadline = DispatchTime.now() + focusTimeout
+    while focus.isRunning && DispatchTime.now() < deadline {
+        Thread.sleep(forTimeInterval: 0.01)
+    }
+    if focus.isRunning {
+        focus.terminate()
+        focus.waitUntilExit()
+        return false
+    }
+    return focus.terminationStatus == 0
 }
 
 private func listen() throws -> Never {
@@ -70,7 +90,7 @@ private func listen() throws -> Never {
                 connection.cancel()
                 return
             }
-            let success = action == 0 || center()
+            let success = action == 0 || arrive()
             connection.send(content: Data([success ? 1 : 0]), completion: .contentProcessed { _ in
                 connection.cancel()
             })
@@ -109,6 +129,7 @@ private func fail(_ message: String) -> Never {
 let args = Array(CommandLine.arguments.dropFirst())
 do {
     if args == ["listen"] { try listen() }
+    if args == ["arrive"] { exit(arrive() ? EXIT_SUCCESS : EXIT_FAILURE) }
     if args.count == 2, args[0] == "agent-plist" {
         let plist: [String: Any] = ["Label": label, "KeepAlive": true, "ProgramArguments": [args[1], "listen"]]
         FileHandle.standardOutput.write(try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0))

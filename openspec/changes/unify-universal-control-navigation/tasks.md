@@ -19,14 +19,14 @@
 
 ## 2. Shared Arrival And Peer Receiver
 
-- [ ] 2.1 Refactor `home/private_dot_config/private_karabiner/private_uc-center.swift` so one `arrive()` path finds the
+- [x] 2.1 Refactor `home/private_dot_config/private_karabiner/private_uc-center.swift` so one `arrive()` path finds the
   active display containing the pointer, centers the pointer, and runs
   `home/private_dot_config/private_karabiner/executable_uc-focus-display.sh` through its deployed
   `uc-focus-display.sh` name with that display ID. Add local CLI command `arrive`, call the same path for authenticated
   network action 1, keep `ping`, `send`, `listen`, challenge/HMAC authentication, and agent plist generation, and use a
   two-second request timeout for the focus process. From the repository root, verify `/usr/bin/swiftc -swift-version 6
   -warnings-as-errors -typecheck home/private_dot_config/private_karabiner/private_uc-center.swift` exits 0.
-- [ ] 2.2 Keep `home/private_dot_config/private_karabiner/executable_uc-focus-display.sh` as the arrival window policy:
+- [x] 2.2 Keep `home/private_dot_config/private_karabiner/executable_uc-focus-display.sh` as the arrival window policy:
   validate its display ID, focus an eligible window under the centered pointer, otherwise focus the first eligible
   visible window on that display, and return success when no eligible window exists. Add
   `spec/uc_focus_display_spec.sh` with fake `yabai` responses for all three cases. From the repository root, verify

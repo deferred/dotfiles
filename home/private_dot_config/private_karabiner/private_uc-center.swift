@@ -4,7 +4,7 @@ import Foundation
 import Network
 
 private let port: NWEndpoint.Port = 49372
-private let timeout: DispatchTimeInterval = .milliseconds(500)
+private let requestTimeout: DispatchTimeInterval = .seconds(3)
 private let focusTimeout: DispatchTimeInterval = .seconds(2)
 private let label = "local.uc-center"
 private let directions = ["west", "east"]
@@ -76,7 +76,7 @@ private func listen() throws -> Never {
     }
     listener.newConnectionHandler = { connection in
         connection.start(queue: queue)
-        queue.asyncAfter(deadline: .now() + timeout) { connection.cancel() }
+        queue.asyncAfter(deadline: .now() + requestTimeout) { connection.cancel() }
         let challenge = withUnsafeBytes(of: UUID().uuid) { Data($0) }
         connection.send(content: challenge, completion: .contentProcessed { error in
             if error != nil { connection.cancel() }
@@ -102,7 +102,7 @@ private func listen() throws -> Never {
 
 private func send(to peer: Peer, action: UInt8) -> Never {
     let connection = NWConnection(host: NWEndpoint.Host(peer.host), port: port, using: .tcp)
-    queue.asyncAfter(deadline: .now() + timeout) { fail("no reply from \(peer.host)") }
+    queue.asyncAfter(deadline: .now() + requestTimeout) { fail("no reply from \(peer.host)") }
     connection.stateUpdateHandler = { state in
         if case .failed(let error) = state { fail("could not reach \(peer.host): \(error)") }
     }

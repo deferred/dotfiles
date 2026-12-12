@@ -12,7 +12,7 @@ This makes behavior depend on direction and leaves pointer, window, and keyboard
 - Cross a manually paired Universal Control border only when no local display exists in the requested direction.
 - Run one shared arrival action after both outbound and return crossings to center the pointer and focus a window.
 - Always verify that keyboard control followed the pointer, using virtual button 8 only when needed.
-- Support any number of local displays, with at most one paired Mac on each horizontal edge.
+- Support up to 32 local displays, with at most one paired Mac on each horizontal edge.
 - Require remote-to-remote movement to pass through the physical keyboard owner's display domain.
 - Remove experimental marker, observer, button-search, and fallback paths.
 

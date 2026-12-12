@@ -40,7 +40,7 @@
 
 ## 3. Navigation Coordinator And Bindings
 
-- [ ] 3.1 Rewrite `home/private_dot_config/private_karabiner/executable_uc-handoff.sh` after tasks 1.1 and 2.1 around one
+- [x] 3.1 Rewrite `home/private_dot_config/private_karabiner/executable_uc-handoff.sh` after tasks 1.1 and 2.1 around one
   `west|east` state machine. When `uc-handoff-client status` is local, focus an available Yabai display first; treat only
   `could not locate a westward display.` or `could not locate a eastward display.` as an outer edge; require the matching
   `uc-center-DIRECTION` peer file; stage the current display; move through Universal Control; call `uc-center send
@@ -49,7 +49,7 @@
   keyboard failures separately so one cannot skip the other, remove marker and unpaired-west branches, and remove the
   broken sudo helper fallback. From the repository root, verify `bash -n
   home/private_dot_config/private_karabiner/executable_uc-handoff.sh` exits 0.
-- [ ] 3.2 Add `spec/uc_handoff_spec.sh` after task 3.1 with stubbed `yabai`, `uc-handoff-client`, and `uc-center` commands.
+- [x] 3.2 Add `spec/uc_handoff_spec.sh` after task 3.1 with stubbed `yabai`, `uc-handoff-client`, and `uc-center` commands.
   Cover local west/east display focus, several local displays through repeated calls, a configured outbound edge, no peer
   at an outer edge, non-neighbor Yabai failure, outbound timeout, remote return, remote boundary exit 2, arrival failure
   followed by keyboard transfer, and keyboard failure after successful arrival. From the repository root, verify

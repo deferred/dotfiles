@@ -1,64 +1,55 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export PATH='/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'
-helper='/Library/PrivilegedHelperTools/local.uc-handoff'
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 config_dir="$(dirname "$0")"
 client="$config_dir/uc-handoff-client"
 center_client="$config_dir/uc-center"
-socket='/var/run/local.uc-handoff.sock'
 direction=${1:-}
 case "$direction" in
     east|west) ;;
     *) exit 64 ;;
 esac
 
-cross() {
-    if [[ -S "$socket" ]]; then
-        "$client" "$1"
-    elif [[ "$1" == east || "$1" == west ]]; then
-        /usr/bin/sudo -n "$helper" "$1"
-    else
-        return 1
-    fi
-}
-
-focus_keyboard() {
-    if [[ -f "$config_dir/uc-keyboard-focus" && -S "$socket" ]]; then
-        "$client" "focus-$1"
-    fi
-}
-
 if [[ ! -x "$client" ]]; then
     exec yabai -m display --focus "$direction"
 fi
 
-has_neighbor() {
-    [[ -f "$config_dir/uc-marker-$1" || -f "$config_dir/uc-center-$1" ]]
+finish_crossing() {
+    local arrival_status=0 keyboard_status=0
+    if [[ "$1" == send ]]; then
+        "$center_client" send "$direction" || arrival_status=$?
+    else
+        "$center_client" arrive || arrival_status=$?
+    fi
+    "$client" "$2" || keyboard_status=$?
+    if (( arrival_status != 0 )); then
+        printf 'uc-handoff: pointer crossed but destination arrival failed.\n' >&2
+    fi
+    if (( keyboard_status != 0 )); then
+        printf 'uc-handoff: pointer crossed but keyboard transfer failed; click the destination manually.\n' >&2
+    fi
+    if (( arrival_status != 0 || keyboard_status != 0 )); then
+        return 1
+    fi
 }
 
-pointer=$("$client" status)
-configured=false
-if has_neighbor west || has_neighbor east; then
-    configured=true
+if ! pointer=$("$client" status); then
+    printf 'uc-handoff: could not read pointer state.\n' >&2
+    exit 1
 fi
 
 if [[ "$pointer" == remote ]]; then
-    if [[ "$direction" == east ]]; then
-        if [[ "$configured" == true ]] && ! has_neighbor west; then exit 0; fi
-        cross east
-    else
-        has_neighbor east || exit 0
-        cross return-west
+    move_status=0
+    "$client" "$direction" || move_status=$?
+    if (( move_status == 2 )); then
+        exit 0
     fi
-    display_id=$(yabai -m query --displays --display mouse | jq -er '.id | select(type == "number")')
-    "$client" center "$display_id"
-    focus_status=0
-    focus_keyboard local || focus_status=$?
-    if [[ -x "$config_dir/uc-focus-display.sh" ]]; then
-        "$config_dir/uc-focus-display.sh" "$display_id"
+    if (( move_status != 0 )); then
+        exit "$move_status"
     fi
-    exit "$focus_status"
+    finish_crossing arrive focus-local
+    exit $?
 fi
 
 if result=$(yabai -m query --displays --display "$direction" 2>&1); then
@@ -70,26 +61,13 @@ if [[ "$result" != "could not locate a ${direction}ward display." ]]; then
     exit 1
 fi
 
-if has_neighbor "$direction" || [[ "$direction" == west && "$configured" == false ]]; then
-    if [[ -S "$socket" ]]; then
-        "$client" ready
-    fi
-    display_id=$(yabai -m query --displays --display | jq -er '.id | select(type == "number")')
-    if [[ -f "$config_dir/uc-marker-$direction" && -S "$socket" ]]; then
-        "$client" "stage-$direction" "$display_id"
-        cross "mark-$direction"
-        focus_keyboard remote
-        exit 0
-    elif [[ "$direction" == east ]]; then
-        [[ -S "$socket" ]] || exit 1
-        "$client" stage-east "$display_id"
-        cross cross-east
-    else
-        "$client" stage-west "$display_id"
-        cross west
-    fi
-    if [[ -x "$center_client" && -f "$config_dir/uc-center-$direction" ]]; then
-        "$center_client" send "$direction"
-    fi
-    focus_keyboard remote
+[[ -f "$config_dir/uc-center-$direction" ]] || exit 0
+"$client" ready
+display_id=$(yabai -m query --displays --display | jq -er '.id | select(type == "number")')
+"$client" "stage-$direction" "$display_id"
+move_status=0
+"$client" "$direction" || move_status=$?
+if (( move_status != 0 )); then
+    exit "$move_status"
 fi
+finish_crossing send focus-remote

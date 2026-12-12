@@ -16,8 +16,19 @@ Apply these dotfiles on every participating Mac. Run both installers from the lo
 ```
 
 The handoff installer builds the privileged helper and creates the user client at
-`~/.config/karabiner/uc-handoff-client`. The center installer builds the authenticated receiver and its LaunchAgent.
-Run the center installer without arguments to rebuild the receiver after a code or configuration update.
+`~/.config/karabiner/uc-handoff-client`. The center installer builds the authenticated receiver as a small app and creates
+its LaunchAgent. Approve Local Network access when macOS asks. Run the center installer without arguments to rebuild the
+receiver after a code or configuration update.
+
+After installing, the center installer pings each paired peer once. If no peer replies, it prints a warning but still
+succeeds, because the peer can be offline or not paired yet. Check that **Universal Control Center** is enabled in
+**System Settings > Privacy & Security > Local Network**, then run `~/.config/karabiner/uc-center ping west|east`.
+The `uc-center` command sends authenticated requests through this app identity, so the permission also works from
+Karabiner and tmux. A request that takes longer than five seconds is dropped and cannot act later.
+
+macOS ties the Local Network permission to the exact receiver build. After a code change, the new build can be denied
+for up to a minute, so the installer warning is expected. Wait, then run `uc-center ping west|east` again. Rebuilding
+unchanged code does not need a new approval.
 
 ## Pair two Macs
 

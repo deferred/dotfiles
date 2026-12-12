@@ -66,6 +66,13 @@ The authenticated receiver calls this function after an outbound crossing. A loc
 a new local `uc-center arrive` command. The focus script keeps the current Yabai policy: focus the eligible window under
 the centered pointer, otherwise focus a visible eligible window, and succeed when no eligible window exists.
 
+macOS Local Network privacy can block a bare receiver client launched by Karabiner or a detached tmux server. The installer
+therefore packages `uc-center` as an agent app with a stable bundle identifier and Local Network usage description. The
+LaunchAgent declares that bundle identifier, and the managed `uc-center` wrapper starts authenticated `send` and `ping`
+requests through LaunchServices. The wrapper passes an absolute deadline and a unique token. The app stops at the deadline
+and writes the token to a fixed result file, so an expired request cannot act later and no per-request files pile up. Local
+`listen` and `arrive` commands run the app executable directly.
+
 Rejected alternative: moving centering into the shell script through `uc-handoff-client` would forgo the current
 CoreGraphics code in the user receiver and couple arrival to the privileged service.
 

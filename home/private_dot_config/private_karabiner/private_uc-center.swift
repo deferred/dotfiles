@@ -4,11 +4,14 @@ import Foundation
 import Network
 
 private let port: NWEndpoint.Port = 49372
-private let requestTimeout: DispatchTimeInterval = .seconds(3)
+private let requestSeconds = 3.0
 private let focusTimeout: DispatchTimeInterval = .seconds(2)
 private let label = "local.uc-center"
+private let bundleIdentifier = "local.uc-center"
 private let directions = ["west", "east"]
-private let config = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+private let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+private let config = executable.deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
 private let queue = DispatchQueue.main
 
 private struct Peer {
@@ -76,7 +79,7 @@ private func listen() throws -> Never {
     }
     listener.newConnectionHandler = { connection in
         connection.start(queue: queue)
-        queue.asyncAfter(deadline: .now() + requestTimeout) { connection.cancel() }
+        queue.asyncAfter(deadline: .now() + requestSeconds) { connection.cancel() }
         let challenge = withUnsafeBytes(of: UUID().uuid) { Data($0) }
         connection.send(content: challenge, completion: .contentProcessed { error in
             if error != nil { connection.cancel() }
@@ -100,9 +103,13 @@ private func listen() throws -> Never {
     withExtendedLifetime(listener) { dispatchMain() }
 }
 
-private func send(to peer: Peer, action: UInt8) -> Never {
+private typealias Receipt = (file: URL, token: String)
+
+private func send(to peer: Peer, action: UInt8, deadline: Date, receipt: Receipt? = nil) -> Never {
+    let remaining = deadline.timeIntervalSinceNow
+    if remaining <= 0 { fail("request to \(peer.host) expired before it started") }
     let connection = NWConnection(host: NWEndpoint.Host(peer.host), port: port, using: .tcp)
-    queue.asyncAfter(deadline: .now() + requestTimeout) { fail("no reply from \(peer.host)") }
+    queue.asyncAfter(deadline: .now() + remaining) { fail("no reply from \(peer.host)") }
     connection.stateUpdateHandler = { state in
         if case .failed(let error) = state { fail("could not reach \(peer.host): \(error)") }
     }
@@ -115,6 +122,13 @@ private func send(to peer: Peer, action: UInt8) -> Never {
         })
         connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { reply, _, _, _ in
             guard reply == Data([1]) else { fail("\(peer.host) denied the request or could not locate the pointer") }
+            if let receipt {
+                do {
+                    try Data(receipt.token.utf8).write(to: receipt.file, options: .atomic)
+                } catch {
+                    fail("could not record the result: \(error.localizedDescription)")
+                }
+            }
             exit(EXIT_SUCCESS)
         }
     }
@@ -131,12 +145,22 @@ do {
     if args == ["listen"] { try listen() }
     if args == ["arrive"] { exit(arrive() ? EXIT_SUCCESS : EXIT_FAILURE) }
     if args.count == 2, args[0] == "agent-plist" {
-        let plist: [String: Any] = ["Label": label, "KeepAlive": true, "ProgramArguments": [args[1], "listen"]]
+        let plist: [String: Any] = [
+            "AssociatedBundleIdentifiers": [bundleIdentifier],
+            "Label": label,
+            "KeepAlive": true,
+            "ProgramArguments": [args[1], "listen"],
+        ]
         FileHandle.standardOutput.write(try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0))
+    } else if args.count == 6, args[0] == "request", args[1] == "send" || args[1] == "ping",
+              let target = peer(args[2]), let expiry = TimeInterval(args[5]) {
+        send(to: target, action: args[1] == "ping" ? 0 : 1, deadline: Date(timeIntervalSince1970: expiry),
+             receipt: (URL(fileURLWithPath: args[3]), args[4]))
     } else if args.count == 2, args[0] == "send" || args[0] == "ping", let target = peer(args[1]) {
-        send(to: target, action: args[0] == "ping" ? 0 : 1)
+        send(to: target, action: args[0] == "ping" ? 0 : 1, deadline: Date().addingTimeInterval(requestSeconds))
     } else {
-        fail("expected listen, agent-plist PATH, or [send|ping] [west|east] with a paired peer")
+        fail("expected listen, arrive, agent-plist PATH, request ACTION DIRECTION RESULT TOKEN DEADLINE, "
+             + "or [send|ping] [west|east] with a paired peer")
     }
 } catch {
     fail(error.localizedDescription)

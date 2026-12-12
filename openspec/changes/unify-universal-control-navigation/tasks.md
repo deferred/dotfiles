@@ -66,8 +66,9 @@
   `home/private_dot_config/private_karabiner/executable_uc-button-search.sh` and
   `home/private_dot_config/private_karabiner/private_uc-observe.c` after task 1.1. Remove `uc-marker-east`,
   `uc-marker-west`, and `uc-keyboard-focus` from `home/.chezmoiignore`, add the generated
-  `.config/karabiner/uc-handoff-client`, and keep generated receiver binaries, directional peer files, and the LaunchAgent
-  ignored. From the repository root, verify `rg 'uc-marker|uc-keyboard-focus|probe-button|probe-marker|uc-observe'
+  `.config/karabiner/uc-handoff-client`, and keep the generated receiver app, directional peer files, and the LaunchAgent
+  ignored. From the repository root, verify `rg
+  'uc-marker|uc-keyboard-focus|probe-button|probe-marker|uc-observe'
   home UNIVERSAL-CONTROL.md` returns no matches.
 - [x] 4.2 Rewrite `UNIVERSAL-CONTROL.md` after tasks 2.3, 3.1, and 4.1 to document identical installation on every Mac,
   reciprocal west/east hostname and pair-key mappings, `uc-center ping` checks, no config change for local display changes,

@@ -107,3 +107,21 @@ required. No opt-in file or extra command is needed.
 The pointer crossing is not rolled back after an arrival failure. The coordinator still attempts keyboard transfer after
 centering or window focus fails, then reports a partial result. A successful crossing can therefore require a manual
 destination click even when the pointer has already moved.
+
+## Troubleshooting: the pointer moves but the keyboard stays
+
+Button 8 travels over Apple's Universal Control link. If that link loses sync, the pointer can still cross, but the
+destination ignores the button and the helper reports that button 8 did not transfer keyboard control. Check the
+destination Mac for decrypt errors:
+
+```sh
+log show --last 10m --style compact --predicate 'process == "UniversalControl" AND eventMessage CONTAINS "DecryptFailed"'
+```
+
+If it lists errors, restart Universal Control on both Macs. The system starts it again by itself:
+
+```sh
+pkill -9 -x UniversalControl
+```
+
+Then cross again. The issue is in the macOS link, not in these scripts.

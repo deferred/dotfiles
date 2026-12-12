@@ -2,14 +2,15 @@
 
 ## 1. Privileged Handoff Helper
 
-- [ ] 1.1 Refactor `home/private_dot_config/private_karabiner/private_uc-handoff.c` so `sweep`, `serve_request`,
+- [x] 1.1 Refactor `home/private_dot_config/private_karabiner/private_uc-handoff.c` so `sweep`, `serve_request`,
   `control_request`, and `main` expose only `west` and `east` movement commands that snapshot the initial
   `pointer_remote` state and succeed when it toggles. Return exit status 2 when an initially remote move reaches its
   timeout, keep an initially local timeout as an error, retain `ready`, `status`, `stage-west`, `stage-east`,
   `focus-local`, and `focus-remote`, and remove marker, probe-button, `cross-east`, `return-west`, and local `center`
   commands. Simplify `focus_keyboard` to fixed button 8 while preserving its state checks. From the repository root,
   verify `/usr/bin/xcrun clang -std=c17 -Wall -Wextra -Werror -fsyntax-only -framework CoreGraphics
-  home/private_dot_config/private_karabiner/private_uc-handoff.c` exits 0.
+  home/private_dot_config/private_karabiner/private_uc-handoff.c` exits 0. Use the link-free syntax check without
+  `-framework CoreGraphics`, because `-fsyntax-only` does not link frameworks.
 - [ ] 1.2 Update `home/private_dot_config/private_karabiner/executable_install-uc-handoff.sh` after task 1.1 so its
   messages and installation apply to any participating Mac, the installed daemon and client use the same helper path,
   readiness is still checked before success, and the one-time legacy sudoers neutralization remains without any runtime
@@ -81,7 +82,7 @@
 - [ ] 5.1 After tasks 1.1 through 4.2, run from the repository root: `bash -n
   home/private_dot_config/private_karabiner/executable_*.sh`, `jq empty
   home/private_dot_config/private_karabiner/private_karabiner.json`, `/usr/bin/xcrun clang -std=c17 -Wall -Wextra
-  -Werror -fsyntax-only -framework CoreGraphics home/private_dot_config/private_karabiner/private_uc-handoff.c`,
+  -Werror -fsyntax-only home/private_dot_config/private_karabiner/private_uc-handoff.c`,
   `/usr/bin/swiftc -swift-version 6 -warnings-as-errors -typecheck
   home/private_dot_config/private_karabiner/private_uc-center.swift`, `shellspec spec/uc_handoff_spec.sh
   spec/uc_focus_display_spec.sh`, and `git diff --check`; verify every command exits 0.

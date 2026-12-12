@@ -22,8 +22,7 @@ enum {
     protocol_version = 7, init_pointing = 3, post_pointing = 11,
     version_mismatch = 3, pointing_ready = 5, keyboard_remote = 1, pointer_remote = 2,
     report_bytes = 8, max_frame_bytes = 2048, step = 96, interval_ms = 8,
-    marker_interval_ms = 40, marker_settle_ms = 80,
-    focus_button_number = 8, first_probe_button = 6, last_probe_button = 31,
+    focus_button_number = 8,
     focus_settle_ms = 80, focus_press_ms = 10, focus_timeout_ms = 250,
     startup_ms = 2500, sweep_ms = 600, heartbeat_ms = 4000, reconnect_ms = 1000,
 };
@@ -142,45 +141,31 @@ static bool point(struct stream *s, int8_t dx, int8_t dy, uint32_t buttons) {
     return true;
 }
 
-static char sweep(struct stream *s, int token, bool returning, bool east) {
+static char sweep(struct stream *s, int token, bool east) {
     const uint64_t deadline = now_ms() + sweep_ms;
     uint64_t state;
     if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
-    if (((state & pointer_remote) != 0) != returning) return 'S';
+    const bool initial_remote = (state & pointer_remote) != 0;
     for (;;) {
         if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
-        if (((state & pointer_remote) != 0) != returning) return 'O';
+        if (((state & pointer_remote) != 0) != initial_remote) return 'O';
         if (now_ms() >= deadline) return 'T';
         if (!point(s, east ? step : -step, 0, 0)) return 'E';
         wait_tick();
     }
 }
 
-static char marker_probe(struct stream *s, int token) {
-    static const int8_t pulses[] = {14, -14, 22, -22, 14, -14};
-    for (size_t i = 0; i < sizeof(pulses) / sizeof(pulses[0]); ++i) {
-        uint64_t state;
-        if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
-        if (!(state & pointer_remote)) return 'S';
-        if (!point(s, 0, pulses[i], 0)) return 'E';
-        if (i + 1 < sizeof(pulses) / sizeof(pulses[0])) {
-            nanosleep(&(struct timespec){.tv_nsec = marker_interval_ms * 1000000L}, NULL);
-        }
-    }
-    return 'O';
-}
-
-static char focus_keyboard(struct stream *s, int token, bool remote, unsigned probe) {
-    uint32_t button = UINT32_C(1) << ((probe ? probe : focus_button_number) - 1);
+static char focus_keyboard(struct stream *s, int token, bool remote) {
+    const uint32_t button = UINT32_C(1) << (focus_button_number - 1);
     uint64_t state;
     if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
     if (((state & pointer_remote) != 0) != remote) return 'S';
-    if (((state & keyboard_remote) != 0) == remote) return probe ? 'I' : 'O';
+    if (((state & keyboard_remote) != 0) == remote) return 'O';
 
     nanosleep(&(struct timespec){.tv_nsec = focus_settle_ms * 1000000L}, NULL);
     if (notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 'E';
     if (((state & pointer_remote) != 0) != remote) return 'S';
-    if (((state & keyboard_remote) != 0) == remote) return probe ? 'I' : 'O';
+    if (((state & keyboard_remote) != 0) == remote) return 'O';
     if (!point(s, 0, 0, button)) return 'E';
     nanosleep(&(struct timespec){.tv_nsec = focus_press_ms * 1000000L}, NULL);
     if (!point(s, 0, 0, 0)) return 'E';
@@ -211,13 +196,6 @@ static int register_state(uid_t uid, int *token) {
     return notify_register_check(name, token);
 }
 
-static unsigned probe_button_number(char command) {
-    if (command == 'V') return 6;
-    if (command == 'Q') return 31;
-    if (command >= 'a' && command <= 'z') return (unsigned)(command - 'a') + first_probe_button;
-    return 0;
-}
-
 static void serve_request(int listener, struct stream *s, uid_t uid, int token) {
     int fd = accept(listener, NULL, NULL);
     if (fd < 0) return;
@@ -229,20 +207,10 @@ static void serve_request(int listener, struct stream *s, uid_t uid, int token) 
         struct pollfd input = {.fd = fd, .events = POLLIN};
         if (poll(&input, 1, 100) > 0 && recv(fd, &command, 1, MSG_DONTWAIT) == 1) {
             char response = 'E';
-            const bool marker = command == 'L' || command == 'R';
-            const unsigned probe = probe_button_number(command);
-            if (command == '?' || command == 'W' || command == 'E' || command == 'A' || command == 'B' || marker) {
-                bool returning = command == 'E' || command == 'B';
-                bool east = command == 'E' || command == 'A' || command == 'R';
-                response = !s->ready ? 'N' : command == '?' ? 'O' : sweep(s, token, returning, east);
-                if (marker && response == 'O') {
-                    nanosleep(&(struct timespec){.tv_nsec = marker_settle_ms * 1000000L}, NULL);
-                    if (marker_probe(s, token) != 'O') response = 'P';
-                }
-            } else if (command == 'M') {
-                response = s->ready ? marker_probe(s, token) : 'N';
-            } else if (command == 'F' || command == 'H' || probe) {
-                response = s->ready ? focus_keyboard(s, token, command != 'H', probe) : 'N';
+            if (command == '?' || command == 'W' || command == 'E') {
+                response = !s->ready ? 'N' : command == '?' ? 'O' : sweep(s, token, command == 'E');
+            } else if (command == 'F' || command == 'H') {
+                response = s->ready ? focus_keyboard(s, token, command == 'F') : 'N';
             }
             send(fd, &response, 1, MSG_DONTWAIT);
         }
@@ -305,36 +273,46 @@ static int run_service(uid_t uid) {
 
 static int control_request(char command) {
     uint64_t start = now_ms();
+    const bool movement = command == 'W' || command == 'E';
+    bool initial_remote = false;
+    int state_token = -1;
+    if (movement) {
+        if (register_state(getuid(), &state_token) != NOTIFY_STATUS_OK) {
+            return fail("could not register for pointer state");
+        }
+        uint64_t state;
+        if (notify_get_state(state_token, &state) != NOTIFY_STATUS_OK) {
+            notify_cancel(state_token);
+            return fail("could not read pointer state");
+        }
+        initial_remote = (state & pointer_remote) != 0;
+    }
     int fd = connect_socket(control_socket);
-    if (fd < 0) return fail("handoff service is not available");
+    if (fd < 0) {
+        if (state_token >= 0) notify_cancel(state_token);
+        return fail("handoff service is not available");
+    }
     char response = '\0';
     struct pollfd input = {.fd = fd, .events = POLLIN};
     bool received = send(fd, &command, 1, 0) == 1 && poll(&input, 1, 1500) > 0 &&
         recv(fd, &response, 1, MSG_DONTWAIT) == 1;
     close(fd);
+    if (state_token >= 0) notify_cancel(state_token);
     if (!received) return fail("no reply from the handoff service");
-    const unsigned probe = probe_button_number(command);
     switch (response) {
         case 'O':
-            if (command == 'M') puts("Marker reports sent");
-            else if (probe) printf("Button %u transferred keyboard control\n", probe);
-            else if (command == 'F' || command == 'H') puts("Keyboard handoff confirmed");
+            if (command == 'F' || command == 'H') puts("Keyboard handoff confirmed");
             else if (command != '?') printf("Handoff confirmed (%llu ms)\n", (unsigned long long)(now_ms() - start));
             return EXIT_SUCCESS;
         case 'N': return fail("virtual mouse is still starting");
-        case 'P': return fail("handoff succeeded but the marker did not finish");
-        case 'I': return fail("keyboard is already remote; no test click sent");
         case 'K':
-            if (probe) {
-                fprintf(stderr, "uc-handoff: button %u did not transfer keyboard control\n", probe);
-                return 2;
-            }
             fprintf(stderr, "uc-handoff: button %u did not transfer keyboard control; click the destination manually\n",
                     (unsigned)focus_button_number);
             return EXIT_FAILURE;
-        case 'S': return fail(command == 'M' ? "marker requires the pointer to stay on the other Mac" :
-                                              "pointer is not on the expected Mac");
-        case 'T': return fail("no handoff after 600 ms of DriverKit movement");
+        case 'S': return fail("pointer is not on the expected Mac");
+        case 'T':
+            if (movement && initial_remote) return 2;
+            return fail("no handoff after 600 ms of DriverKit movement");
         default: return fail("handoff service could not complete the request");
     }
 }
@@ -367,29 +345,12 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "ready") == 0) return control_request('?');
     if (argc == 2 && strcmp(argv[1], "west") == 0) return control_request('W');
     if (argc == 2 && strcmp(argv[1], "east") == 0) return control_request('E');
-    if (argc == 2 && strcmp(argv[1], "cross-east") == 0) return control_request('A');
-    if (argc == 2 && strcmp(argv[1], "return-west") == 0) return control_request('B');
-    if (argc == 2 && strcmp(argv[1], "mark-west") == 0) return control_request('L');
-    if (argc == 2 && strcmp(argv[1], "mark-east") == 0) return control_request('R');
-    if (argc == 2 && strcmp(argv[1], "probe-marker") == 0) return control_request('M');
     if (argc == 2 && strcmp(argv[1], "focus-remote") == 0) return control_request('F');
     if (argc == 2 && strcmp(argv[1], "focus-local") == 0) return control_request('H');
-    if (argc == 2 && strcmp(argv[1], "probe-button6") == 0) return control_request('V');
-    if (argc == 2 && strcmp(argv[1], "probe-button31") == 0) return control_request('Q');
-    if (argc == 3 && strcmp(argv[1], "probe-button") == 0) {
-        char *end;
-        errno = 0;
-        unsigned long button = strtoul(argv[2], &end, 10);
-        if (errno || *end != '\0' || button < first_probe_button || button > last_probe_button) {
-            return fail("probe-button expects a button number from 6 to 31");
-        }
-        return control_request((char)('a' + button - first_probe_button));
-    }
     const bool status_only = argc == 2 && strcmp(argv[1], "status") == 0;
     const bool stage_west = argc == 3 && strcmp(argv[1], "stage-west") == 0;
     const bool stage_east = argc == 3 && strcmp(argv[1], "stage-east") == 0;
-    const bool center = argc == 3 && strcmp(argv[1], "center") == 0;
-    if (!status_only && !stage_west && !stage_east && !center) return fail("invalid command or display argument");
+    if (!status_only && !stage_west && !stage_east) return fail("invalid command or display argument");
 
     int token;
     if (register_state(getuid(), &token) != NOTIFY_STATUS_OK) return fail("could not register for pointer state");
@@ -402,7 +363,7 @@ int main(int argc, char **argv) {
         puts(state & pointer_remote ? "remote" : "local");
         status = EXIT_SUCCESS;
     } else {
-        status = state & pointer_remote ? fail("the pointer is remote") : position_pointer(argv[2], stage_west ? -1 : stage_east ? 1 : 0);
+        status = state & pointer_remote ? fail("the pointer is remote") : position_pointer(argv[2], stage_west ? -1 : 1);
     }
     notify_cancel(token);
     return status;

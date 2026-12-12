@@ -23,9 +23,6 @@ if [[ $# -ne 0 ]]; then
         printf 'Invalid pair key.\n' >&2
         exit 1
     fi
-elif [[ ! -f "$config_dir/uc-center-west" && ! -f "$config_dir/uc-center-east" ]]; then
-    printf 'Pair a Mac first: %s west|east peer-host\n' "$0" >&2
-    exit 1
 fi
 
 stage=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/uc-center.XXXXXXXX")
@@ -34,8 +31,9 @@ trap '/usr/bin/trash "$stage"' EXIT
 "$stage/uc-center" agent-plist "$target" > "$stage/$label.plist"
 /usr/bin/plutil -lint "$stage/$label.plist"
 if [[ $# == 2 ]]; then
-    printf '%s\n%s\n' "$2" "$key" > "$stage/peer"
-    /usr/bin/install -m 0600 "$stage/peer" "$config_dir/uc-center-$1"
+    peer_file="$config_dir/uc-center-$1"
+    printf '%s\n%s\n' "$2" "$key" > "$peer_file"
+    /bin/chmod 0600 "$peer_file"
 fi
 if /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
     /bin/launchctl bootout "$domain/$label"

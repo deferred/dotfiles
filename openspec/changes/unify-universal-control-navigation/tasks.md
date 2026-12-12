@@ -32,7 +32,7 @@
   `spec/uc_focus_display_spec.sh` with fake `yabai` responses for all three cases. From the repository root, verify
   `bash -n home/private_dot_config/private_karabiner/executable_uc-focus-display.sh` and
   `shellspec spec/uc_focus_display_spec.sh` both exit 0.
-- [ ] 2.3 Update `home/private_dot_config/private_karabiner/executable_install-uc-center.sh` after task 2.1 so every
+- [x] 2.3 Update `home/private_dot_config/private_karabiner/executable_install-uc-center.sh` after task 2.1 so every
   participating Mac can install the receiver, directional peer files still contain one hostname and one 64-hex pair
   key, and the key is written to its final mode-0600 file without placing a second copy in the trashed build staging
   directory. Preserve receiver rebuilds with no arguments and plist validation. From the repository root, verify

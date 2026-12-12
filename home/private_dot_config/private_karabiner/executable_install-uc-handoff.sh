@@ -4,12 +4,12 @@ umask 077
 
 config_dir="$(dirname "$0")"
 source_file="$config_dir/uc-handoff.c"
-helper='/Library/PrivilegedHelperTools/local.uc-handoffd'
+helper='/Library/PrivilegedHelperTools/local.uc-handoff'
 plist='/Library/LaunchDaemons/local.uc-handoff.plist'
 service='system/local.uc-handoff'
 legacy_policy='/private/etc/sudoers.d/uc-handoff'
 if [[ "$EUID" == 0 || "$(/usr/bin/stat -f %u /dev/console)" != "$EUID" ]]; then
-    printf 'Run this installer as the Mac 1 login user, without sudo.\n' >&2
+    printf 'Run this installer as the participating Mac login user, without sudo.\n' >&2
     exit 1
 fi
 
@@ -60,10 +60,10 @@ fi
 /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0644 "$stage/local.uc-handoff.plist" "$plist"
 /usr/bin/sudo /bin/launchctl enable "$service"
 /usr/bin/sudo /bin/launchctl bootstrap system "$plist"
+/bin/ln -sf "$helper" "$config_dir/uc-handoff-client"
 
 for ((attempt = 0; attempt < 25; ++attempt)); do
-    if "$stage/helper" ready 2> "$stage/service-error"; then
-        /usr/bin/install -m 0700 "$stage/helper" "$config_dir/uc-handoff-client"
+    if "$config_dir/uc-handoff-client" ready 2> "$stage/service-error"; then
         if [[ -f "$legacy_policy" ]]; then
             printf '# replaced by the local.uc-handoff launchd service\n' > "$stage/legacy-sudoers"
             /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0440 "$stage/legacy-sudoers" "$legacy_policy"

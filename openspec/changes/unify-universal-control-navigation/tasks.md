@@ -11,7 +11,7 @@
   verify `/usr/bin/xcrun clang -std=c17 -Wall -Wextra -Werror -fsyntax-only -framework CoreGraphics
   home/private_dot_config/private_karabiner/private_uc-handoff.c` exits 0. Use the link-free syntax check without
   `-framework CoreGraphics`, because `-fsyntax-only` does not link frameworks.
-- [ ] 1.2 Update `home/private_dot_config/private_karabiner/executable_install-uc-handoff.sh` after task 1.1 so its
+- [x] 1.2 Update `home/private_dot_config/private_karabiner/executable_install-uc-handoff.sh` after task 1.1 so its
   messages and installation apply to any participating Mac, the installed daemon and client use the same helper path,
   readiness is still checked before success, and the one-time legacy sudoers neutralization remains without any runtime
   sudo fallback. From the repository root, verify `bash -n

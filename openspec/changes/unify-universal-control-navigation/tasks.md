@@ -54,7 +54,7 @@
   at an outer edge, non-neighbor Yabai failure, outbound timeout, remote return, remote boundary exit 2, arrival failure
   followed by keyboard transfer, and keyboard failure after successful arrival. From the repository root, verify
   `shellspec spec/uc_handoff_spec.sh` exits 0 with all examples passing.
-- [ ] 3.3 Keep the two production manipulators in
+- [x] 3.3 Keep the two production manipulators in
   `home/private_dot_config/private_karabiner/private_karabiner.json` pointed at `uc-handoff.sh west|east`, remove its
   Universal Control Mouse Keys test rule, and remove the direct `ctrl + alt - r/d` display bindings from
   `home/private_dot_config/skhd/skhdrc` so no path bypasses the coordinator. From the repository root, verify

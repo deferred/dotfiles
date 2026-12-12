@@ -21,10 +21,6 @@ ctrl + alt - e : yabai -m window --focus stack.prev || yabai -m window --focus s
 ctrl + alt - h : yabai -m window --focus west
 ctrl + alt - i : yabai -m window --focus east
 
-# change focus between external displays (left and right)
-ctrl + alt - r : yabai -m display --focus west
-ctrl + alt - d : yabai -m display --focus east
-
 # swap windows
 shift + alt - n : yabai -m window --swap south
 shift + alt - e : yabai -m window --swap north
@@ -47,8 +43,8 @@ shift + alt - t : yabai -m window --toggle float --grid 4:4:1:1:2:2
 shift + alt - z : yabai -m window --toggle zoom-fullscreen
 
 # move window to display left and right
-shift + alt - r : yabai -m window --display west; yabai -m display --focus west;
-shift + alt - d : yabai -m window --display east; yabai -m display --focus east;
+shift + alt - r : yabai -m window --display west;
+shift + alt - d : yabai -m window --display east;
 
 # move window to prev and next space
 # shift + alt - p : yabai -m window --space prev;

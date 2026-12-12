@@ -44,49 +44,6 @@
                         ]
                     },
                     {
-                        "description": "Universal Control test: Caps+Shift+comma/period via macOS Mouse Keys",
-                        "manipulators": [
-                            {
-                                "type": "basic",
-                                "conditions": [
-                                    { "type": "variable_if", "name": "extend_mode", "value": 1 }
-                                ],
-                                "from": {
-                                    "key_code": "comma",
-                                    "modifiers": { "mandatory": ["shift"], "optional": ["caps_lock"] }
-                                },
-                                "to": [
-                                    {
-                                        "software_function": {
-                                            "set_mouse_cursor_position": { "x": "1%", "y": "50%" }
-                                        }
-                                    },
-                                    { "key_code": "keypad_4", "hold_down_milliseconds": 1000 },
-                                    { "key_code": "vk_none" }
-                                ]
-                            },
-                            {
-                                "type": "basic",
-                                "conditions": [
-                                    { "type": "variable_if", "name": "extend_mode", "value": 1 }
-                                ],
-                                "from": {
-                                    "key_code": "period",
-                                    "modifiers": { "mandatory": ["shift"], "optional": ["caps_lock"] }
-                                },
-                                "to": [
-                                    {
-                                        "software_function": {
-                                            "set_mouse_cursor_position": { "x": "99%", "y": "50%" }
-                                        }
-                                    },
-                                    { "key_code": "keypad_6", "hold_down_milliseconds": 1000 },
-                                    { "key_code": "vk_none" }
-                                ]
-                            }
-                        ]
-                    },
-                    {
                         "description": "Extend Mode [Caps Lock as Trigger Key]",
                         "manipulators": [
                             {

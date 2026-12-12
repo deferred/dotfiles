@@ -32,18 +32,13 @@ port `49372`. If centering fails, the Universal Control crossing can still succe
 
 ## Move keyboard control with the pointer
 
-On the Mac that owns the keyboard, reinstall the handoff helper and opt in:
+Reinstall the handoff helper on every participating Mac:
 
 ```sh
-~/.config/karabiner/install-uc-handoff.sh &&
-  touch "$HOME/.config/karabiner/uc-keyboard-focus"
+~/.config/karabiner/install-uc-handoff.sh
 ```
 
 After a hotkey crossing, the helper checks whether the keyboard followed the pointer. If needed, it sends one virtual
 button 8 press and release and checks again. Apps that handle extra mouse buttons may react. Yabai focuses the window
 under the pointer, or a visible window on the arrival display if the pointer is over empty space.
-Check that `Option+1` runs on the destination Mac without a manual click. Remove the `uc-keyboard-focus` flag to disable
-this behavior.
-
-If the receiving Mac runs `uc-observe center` from `uc-probe`, install the updated `uc-focus-display.sh` at
-`~/.config/karabiner/uc-focus-display.sh`. The running receiver uses that script on the next handoff without a rebuild.
+Check that `Option+1` runs on the destination Mac without a manual click.

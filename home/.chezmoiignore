@@ -1,9 +1,7 @@
 .config/karabiner/uc-center
 .config/karabiner/uc-center-east
 .config/karabiner/uc-center-west
-.config/karabiner/uc-marker-east
-.config/karabiner/uc-marker-west
-.config/karabiner/uc-keyboard-focus
+.config/karabiner/uc-handoff-client
 Library/LaunchAgents/local.uc-center.plist
 {{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/macos/**

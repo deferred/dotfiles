@@ -63,7 +63,7 @@
 
 ## 4. Cleanup And Operator Documentation
 
-- [ ] 4.1 Delete the production-unused
+- [x] 4.1 Delete the production-unused
   `home/private_dot_config/private_karabiner/executable_uc-button-search.sh` and
   `home/private_dot_config/private_karabiner/private_uc-observe.c` after task 1.1. Remove `uc-marker-east`,
   `uc-marker-west`, and `uc-keyboard-focus` from `home/.chezmoiignore`, add the generated

@@ -60,7 +60,7 @@ fi
 /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0644 "$stage/local.uc-handoff.plist" "$plist"
 /usr/bin/sudo /bin/launchctl enable "$service"
 /usr/bin/sudo /bin/launchctl bootstrap system "$plist"
-/bin/ln -sf "$helper" "$config_dir/uc-handoff-client"
+/usr/bin/install -m 0700 "$stage/helper" "$config_dir/uc-handoff-client"
 
 for ((attempt = 0; attempt < 25; ++attempt)); do
     if "$config_dir/uc-handoff-client" ready 2> "$stage/service-error"; then

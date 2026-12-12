@@ -79,7 +79,7 @@
 
 ## 5. Integration Verification
 
-- [ ] 5.1 After tasks 1.1 through 4.2, run from the repository root: `bash -n
+- [x] 5.1 After tasks 1.1 through 4.2, run from the repository root: `bash -n
   home/private_dot_config/private_karabiner/executable_*.sh`, `jq empty
   home/private_dot_config/private_karabiner/private_karabiner.json`, `/usr/bin/xcrun clang -std=c17 -Wall -Wextra
   -Werror -fsyntax-only home/private_dot_config/private_karabiner/private_uc-handoff.c`,

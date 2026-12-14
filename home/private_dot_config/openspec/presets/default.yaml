@@ -24,7 +24,7 @@ rules:
       values before writing the task or state the specific investigation and decision required.
     - Keep tasks aligned with the current implementation plan. Revise or replace existing tasks when the plan changes. Add tasks only for genuinely new work.
     - |
-      After writing tasks.md, spawn one general subagent (Task tool, subagent_type: general). Do not rewrite the artifacts yourself. Wait for it before presenting them. Fill in the artifact paths, then send this prompt:
+      After writing tasks.md, spawn one smart subagent (Task tool, subagent_type: smart). Do not rewrite the artifacts yourself. Wait for it before presenting them. Fill in the artifact paths, then send this prompt:
 
       Keep goals, decisions, constraints, and acceptance outcomes self-sufficient. Tighten prose, not technical content.
       Keep specs implementation-independent and free of source-file links. For tasks, preserve or restore the concrete
@@ -45,7 +45,7 @@ operations:
     guidance:
       - After completing and verifying each task from `tasks.md`, run `git add -A; git rm $(git ls-files --deleted) 2> /dev/null; git commit --no-verify --no-gpg-sign --message "--wip-- [skip ci]"`. These WIP commits are authorized; do not ask for separate commit approval.
       - |
-        After all tasks in `tasks.md` are complete, spawn one general subagent (Task tool, subagent_type: general) to verify the change. Do not verify the implementation yourself. Wait for it before presenting the change as complete. Fill in the change name, then send this prompt:
+        After all tasks in `tasks.md` are complete, spawn one smart subagent (Task tool, subagent_type: smart) to verify the change. Do not verify the implementation yourself. Wait for it before presenting the change as complete. Fill in the change name, then send this prompt:
 
         Use the `openspec-verify-change` skill to verify that the implementation matches the OpenSpec artifacts for this change. Check completeness, correctness, and coherence. Audit capability boundaries: each behavior and contract must have one owning specification, while consumers state required outcomes. Report duplicated contracts, copied implementation details, and source-file links in specs. Run the required verification commands and return the full verification report. Do not edit files.
 

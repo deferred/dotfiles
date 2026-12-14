@@ -21,10 +21,6 @@ ctrl + alt - e : yabai -m window --focus stack.prev || yabai -m window --focus s
 ctrl + alt - h : yabai -m window --focus west
 ctrl + alt - i : yabai -m window --focus east
 
-# change focus between external displays (left and right)
-ctrl + alt - r : yabai -m display --focus west
-ctrl + alt - d : yabai -m display --focus east
-
 # swap windows
 shift + alt - n : yabai -m window --swap south
 shift + alt - e : yabai -m window --swap north

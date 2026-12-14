@@ -1,0 +1,14 @@
+title = "Repository Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Deterministic pair keys in test fixtures"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''spec/support/uc_peer_fixtures\.sh$''']
+  regexes = ['''^UC_TEST_(PAIR|OTHER)_KEY=''']

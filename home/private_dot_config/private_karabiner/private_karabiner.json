@@ -5,6 +5,45 @@
             "complex_modifications": {
                 "rules": [
                     {
+                        "description": "Ctrl+Option+R/D (Colemak): focus a display or hand off Universal Control",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "input_source_if",
+                                        "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Colemak$" }]
+                                    },
+                                    { "type": "variable_unless", "name": "extend_mode", "value": 1 }
+                                ],
+                                "from": {
+                                    "key_code": "s",
+                                    "modifiers": { "mandatory": ["control", "option"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    { "shell_command": "\"$HOME/.config/karabiner/uc-handoff.sh\" west", "repeat": false }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "conditions": [
+                                    {
+                                        "type": "input_source_if",
+                                        "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Colemak$" }]
+                                    },
+                                    { "type": "variable_unless", "name": "extend_mode", "value": 1 }
+                                ],
+                                "from": {
+                                    "key_code": "g",
+                                    "modifiers": { "mandatory": ["control", "option"], "optional": ["caps_lock"] }
+                                },
+                                "to": [
+                                    { "shell_command": "\"$HOME/.config/karabiner/uc-handoff.sh\" east", "repeat": false }
+                                ]
+                            }
+                        ]
+                    },
+                    {
                         "description": "Extend Mode [Caps Lock as Trigger Key]",
                         "manipulators": [
                             {

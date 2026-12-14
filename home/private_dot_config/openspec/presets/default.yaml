@@ -1,0 +1,53 @@
+schema: spec-driven
+
+context: |
+  Keep OpenSpec artifacts concise and free of filler.
+  Keep OpenSpec artifacts self-sufficient and concise without removing implementation handoff detail. Specs describe
+  behavior and contracts independently of implementation. Design records implementation decisions. Tasks are executable
+  handoffs and may repeat details from design, specs, and source when a fresh agent needs them.
+  After creating each artifact, run `git add -A; git rm $(git ls-files --deleted) 2> /dev/null; git commit --no-verify --no-gpg-sign --message "--wip-- [skip ci]"`. This repository authorizes these WIP commits; do not ask for separate commit approval.
+
+rules:
+  specs:
+    - Name capability directories after domain capabilities, not implementation details.
+    - Keep each specification focused on one capability. Describe its intended behavior and observable contracts, independent of implementation. Keep implementation details and source-file links out of specs. Consumer specifications should state required outcomes, not how they are produced.
+    - Write each specification as the desired end state.
+    - Do not pin chart, image, or app versions in specs. Describe functionality, source, and contracts instead. Versions live in implementation files.
+  tasks:
+    - |
+      Make every checkbox task a standalone implementation handoff for an agent with repository access but no
+      conversation history. Include the goal, repository-relative target paths, exact symbols/resources/fields and
+      intended values or behavior, constraints and behavior that must remain unchanged, prerequisite task IDs and
+      required outputs, and a verification command or observable check with its working directory and expected result.
+      Repeat details from design, specs, or source when needed. Do not replace required detail with "per design", a
+      source link, a neighboring task reference, or generic exploration instructions. Resolve unknown build-changing
+      values before writing the task or state the specific investigation and decision required.
+    - Keep tasks aligned with the current implementation plan. Revise or replace existing tasks when the plan changes. Add tasks only for genuinely new work.
+    - |
+      After writing tasks.md, spawn one general subagent (Task tool, subagent_type: general). Do not rewrite the artifacts yourself. Wait for it before presenting them. Fill in the artifact paths, then send this prompt:
+
+      Keep goals, decisions, constraints, and acceptance outcomes self-sufficient. Tighten prose, not technical content.
+      Keep specs implementation-independent and free of source-file links. For tasks, preserve or restore the concrete
+      paths, symbols/resources, values, constraints, dependencies, and verification commands or expected results that a
+      fresh agent needs. Repeating required handoff facts is not filler. Do not rewrite tasks into summaries or
+      references such as "implement per design". Remove only filler or redundancy that does not reduce implementability.
+
+      Files:
+      - <artifact paths>
+
+      Do not add scope. Remove only content that contributes nothing to the intended behavior or implementation handoff.
+      Do not remove a task or detail solely because it repeats another artifact. Only edit these files. Leave a file
+      unchanged when it already preserves the required detail without filler. Return which files you rewrote.
+      After each change, run `git add -A; git rm $(git ls-files --deleted) 2> /dev/null; git commit --no-verify --no-gpg-sign --message "--wip-- [skip ci]"`. This WIP commit is authorized; do not ask for separate commit approval.
+
+operations:
+  apply:
+    guidance:
+      - After completing and verifying each task from `tasks.md`, run `git add -A; git rm $(git ls-files --deleted) 2> /dev/null; git commit --no-verify --no-gpg-sign --message "--wip-- [skip ci]"`. These WIP commits are authorized; do not ask for separate commit approval.
+      - |
+        After all tasks in `tasks.md` are complete, spawn one general subagent (Task tool, subagent_type: general) to verify the change. Do not verify the implementation yourself. Wait for it before presenting the change as complete. Fill in the change name, then send this prompt:
+
+        Use the `openspec-verify-change` skill to verify that the implementation matches the OpenSpec artifacts for this change. Check completeness, correctness, and coherence. Audit capability boundaries: each behavior and contract must have one owning specification, while consumers state required outcomes. Report duplicated contracts, copied implementation details, and source-file links in specs. Run the required verification commands and return the full verification report. Do not edit files.
+
+        Change:
+        - <change name>

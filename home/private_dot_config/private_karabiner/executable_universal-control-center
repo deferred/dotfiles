@@ -2,8 +2,7 @@
 set -euo pipefail
 umask 077
 
-config_dir="$(cd "$(dirname "$0")" && pwd)"
-app="$config_dir/universal-control-center.app"
+app="$HOME/Library/Application Support/universal-control/universal-control-center.app"
 
 # Network requests run through the app so macOS applies its Local Network permission.
 # The app stops at the shared deadline, so an expired request cannot act later.

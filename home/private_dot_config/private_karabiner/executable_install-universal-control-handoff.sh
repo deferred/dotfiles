@@ -3,6 +3,7 @@ set -euo pipefail
 umask 077
 
 config_dir="$(dirname "$0")"
+state_dir="$HOME/Library/Application Support/universal-control"
 source_file="$config_dir/universal-control-handoff.c"
 helper='/Library/PrivilegedHelperTools/local.universal-control-handoff'
 plist='/Library/LaunchDaemons/local.universal-control-handoff.plist'
@@ -60,10 +61,11 @@ fi
 /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0644 "$stage/local.universal-control-handoff.plist" "$plist"
 /usr/bin/sudo /bin/launchctl enable "$service"
 /usr/bin/sudo /bin/launchctl bootstrap system "$plist"
-/usr/bin/install -m 0700 "$stage/helper" "$config_dir/universal-control-handoff-client"
+/bin/mkdir -p "$state_dir"
+/usr/bin/install -m 0700 "$stage/helper" "$state_dir/universal-control-handoff-client"
 
 for ((attempt = 0; attempt < 25; ++attempt)); do
-	if "$config_dir/universal-control-handoff-client" ready 2>"$stage/service-error"; then
+	if "$state_dir/universal-control-handoff-client" ready 2>"$stage/service-error"; then
 		if [[ -f "$legacy_policy" ]]; then
 			printf '# replaced by the local.universal-control-handoff launchd service\n' >"$stage/legacy-sudoers"
 			/usr/bin/sudo /usr/bin/install -o root -g wheel -m 0440 "$stage/legacy-sudoers" "$legacy_policy"

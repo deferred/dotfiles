@@ -19,7 +19,7 @@ private let frameBytes = requestBytes + proofBytes
 private let replyBytes = 1 + proofBytes
 private let directions = ["west", "east"]
 private let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
-private let config = executable.deletingLastPathComponent().deletingLastPathComponent()
+private let stateDir = executable.deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
 private let queue = DispatchQueue.main
 
@@ -30,7 +30,7 @@ private struct Peer {
 
 private func peer(_ direction: String) -> Peer? {
     guard directions.contains(direction),
-          let text = try? String(contentsOf: config.appendingPathComponent("universal-control-center-\(direction)"), encoding: .utf8),
+          let text = try? String(contentsOf: stateDir.appendingPathComponent("universal-control-center-\(direction)"), encoding: .utf8),
           let match = text.wholeMatch(of: #/([a-zA-Z0-9.:%-]+)\n([a-fA-F0-9]{64})\n?/#)
     else { return nil }
     var secret = Data()
@@ -95,7 +95,8 @@ private func focusDisplay(_ display: CGDirectDisplayID, until deadline: Date?) -
     guard timeout > 0 else { return false }
     let focusDeadline = DispatchTime.now() + timeout
     let focus = Process()
-    focus.executableURL = config.appendingPathComponent("universal-control-focus-display.sh")
+    guard let home = ProcessInfo.processInfo.environment["HOME"] else { return false }
+    focus.executableURL = URL(fileURLWithPath: home).appendingPathComponent(".config/karabiner/universal-control-focus-display.sh")
     focus.arguments = [String(display)]
     do {
         try focus.run()

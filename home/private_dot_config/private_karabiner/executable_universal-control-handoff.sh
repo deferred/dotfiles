@@ -3,7 +3,8 @@ set -euo pipefail
 
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 config_dir="$(dirname "$0")"
-client="$config_dir/universal-control-handoff-client"
+state_dir="$HOME/Library/Application Support/universal-control"
+client="$state_dir/universal-control-handoff-client"
 center_client="$config_dir/universal-control-center"
 direction=${1:-}
 case "$direction" in
@@ -68,7 +69,7 @@ if [[ "$result" != "could not locate a ${direction}ward display." ]]; then
 	exit 1
 fi
 
-[[ -f "$config_dir/universal-control-center-$direction" ]] || exit 0
+[[ -f "$state_dir/universal-control-center-$direction" ]] || exit 0
 if [[ ! -x "$client" ]]; then
 	printf 'universal-control-handoff: install the handoff client to cross a paired edge.\n' >&2
 	exit 1

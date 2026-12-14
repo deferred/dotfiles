@@ -3,7 +3,8 @@ set -euo pipefail
 umask 077
 
 config_dir="$(cd "$(dirname "$0")" && pwd)"
-app="$config_dir/universal-control-center.app"
+state_dir="$HOME/Library/Application Support/universal-control"
+app="$state_dir/universal-control-center.app"
 target="$app/Contents/MacOS/universal-control-center"
 label=local.universal-control-center
 domain="gui/$EUID"
@@ -63,8 +64,9 @@ EOF
 /usr/bin/plutil -lint "$stage_app/Contents/Info.plist"
 /usr/bin/codesign --force --sign - "$stage_app"
 /usr/bin/codesign --verify --strict "$stage_app"
+/bin/mkdir -p "$state_dir"
 if [[ $# == 2 ]]; then
-	peer_file="$config_dir/universal-control-center-$1"
+	peer_file="$state_dir/universal-control-center-$1"
 	if [[ -L "$peer_file" || (-e "$peer_file" && ! -f "$peer_file") ]]; then
 		printf 'Expected a regular peer file: %s\n' "$peer_file" >&2
 		exit 1
@@ -81,7 +83,7 @@ fi
 /usr/bin/ditto "$stage_app" "$app"
 peers=()
 for candidate in west east; do
-	[[ -f "$config_dir/universal-control-center-$candidate" ]] || continue
+	[[ -f "$state_dir/universal-control-center-$candidate" ]] || continue
 	if "$target" validate "$candidate"; then peers+=("$candidate"); fi
 done
 if ((${#peers[@]} == 0)); then

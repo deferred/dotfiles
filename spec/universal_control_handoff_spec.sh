@@ -6,6 +6,9 @@ source "$PWD/spec/support/universal_control_peer_fixtures.sh"
 Describe 'universal-control-handoff.sh'
 setup() {
 	WORK_DIR="$(mktemp -d)"
+	export HOME="$WORK_DIR"
+	STATE_DIR="$HOME/Library/Application Support/universal-control"
+	mkdir -p "$STATE_DIR"
 	COMMANDS_FILE="$WORK_DIR/commands"
 	SCRIPT="$WORK_DIR/universal-control-handoff.sh"
 	cp home/private_dot_config/private_karabiner/executable_universal-control-handoff.sh "$SCRIPT"
@@ -13,7 +16,7 @@ setup() {
 	: >"$COMMANDS_FILE"
 	export COMMANDS_FILE SCRIPT WORK_DIR
 
-	cat >"$WORK_DIR/universal-control-handoff-client" <<'STUB'
+	cat >"$STATE_DIR/universal-control-handoff-client" <<'STUB'
 #!/usr/bin/env bash
 printf 'client %s\n' "$*" >> "$COMMANDS_FILE"
 case "${1:-}" in
@@ -65,7 +68,7 @@ if [[ "${2:-}" == query && "${3:-}" == --displays && "${4:-}" == --display ]]; t
     exit 0
 fi
 STUB
-	chmod +x "$WORK_DIR/universal-control-handoff-client" "$WORK_DIR/universal-control-center" "$WORK_DIR/yabai"
+	chmod +x "$STATE_DIR/universal-control-handoff-client" "$WORK_DIR/universal-control-center" "$WORK_DIR/yabai"
 
 	POINTER_STATE=local
 	YABAI_RESULT=neighbor
@@ -103,7 +106,7 @@ run_owner_route() {
 	YABAI_RESULT=edge DISPLAY_ID=43 bash "$SCRIPT" east
 }
 set_missing_client() {
-	mv "$WORK_DIR/universal-control-handoff-client" "$WORK_DIR/universal-control-handoff-client.disabled"
+	mv "$STATE_DIR/universal-control-handoff-client" "$STATE_DIR/universal-control-handoff-client.disabled"
 }
 
 It 'focuses a local west display first'
@@ -151,7 +154,7 @@ yabai -m display --focus east'
 End
 
 It 'keeps the west peer when a local neighbor disappears and the active display changes'
-universal_control_write_peer "$WORK_DIR/universal-control-center-west" peer.example
+universal_control_write_peer "$STATE_DIR/universal-control-center-west" peer.example
 When run run_layout_change
 The status should be success
 The result of function commands should equal 'client status
@@ -173,7 +176,7 @@ End
 
 configure_west_edge() {
 	YABAI_RESULT=edge
-	universal_control_write_peer "$WORK_DIR/universal-control-center-west" peer.example
+	universal_control_write_peer "$STATE_DIR/universal-control-center-west" peer.example
 	export YABAI_RESULT
 }
 Context 'when a configured west edge is available'
@@ -225,7 +228,7 @@ The result of function commands should not include 'center send east'
 End
 
 It 'returns through the owner and stages the current display before crossing east'
-universal_control_write_peer "$WORK_DIR/universal-control-center-east" mac-2.local
+universal_control_write_peer "$STATE_DIR/universal-control-center-east" mac-2.local
 When run run_owner_route
 The status should be success
 The result of function commands should equal 'client status

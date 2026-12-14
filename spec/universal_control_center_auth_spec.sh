@@ -14,13 +14,14 @@ setup() {
 		-o "$RECEIVER" home/private_dot_config/private_karabiner/private_universal-control-center.swift || return 1
 	cp "$RECEIVER" "$SENDER"
 	universal_control_write_peer "$WORK_DIR/mac-a/universal-control-center-east" 127.0.0.1
-	cat >"$WORK_DIR/mac-a/universal-control-focus-display.sh" <<'STUB'
+	export HOME="$WORK_DIR"
+	mkdir -p "$HOME/.config/karabiner"
+	cat >"$HOME/.config/karabiner/universal-control-focus-display.sh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$1" >>"$FOCUS_MARKER"
 [[ ! -f "$FOCUS_MARKER.fail" ]]
 STUB
-	chmod +x "$WORK_DIR/mac-a/universal-control-focus-display.sh"
-	cp "$WORK_DIR/mac-a/universal-control-focus-display.sh" "$WORK_DIR/mac-b/"
+	chmod +x "$HOME/.config/karabiner/universal-control-focus-display.sh"
 	"$RECEIVER" listen >"$WORK_DIR/stdout" 2>"$WORK_DIR/stderr" &
 	RECEIVER_PID=$!
 	universal_control_write_peer "$WORK_DIR/mac-b/universal-control-center-west" 127.0.0.1

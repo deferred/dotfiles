@@ -27,7 +27,7 @@ enum {
     startup_ms = 2500, sweep_ms = 600, heartbeat_ms = 4000, reconnect_ms = 1000,
 };
 
-static const char control_socket[] = "/var/run/local.uc-handoff.sock";
+static const char control_socket[] = "/var/run/local.universal-control-handoff.sock";
 static const char driver_socket[] =
     "/Library/Application Support/org.pqrs/tmp/rootonly/karabiner_virtual_hid_device_service.sock";
 
@@ -39,7 +39,7 @@ struct stream {
     bool ready;
 };
 
-#ifdef UC_HANDOFF_TEST
+#ifdef UNIVERSAL_CONTROL_HANDOFF_TEST
 static uint64_t test_state;
 static bool (*test_pointing)(struct stream *, int8_t, int8_t, uint32_t);
 #endif
@@ -120,7 +120,7 @@ static bool receive_frames(struct stream *s) {
 }
 
 static int fail(const char *message) {
-    fprintf(stderr, "uc-handoff: %s\n", message);
+    fprintf(stderr, "universal-control-handoff: %s\n", message);
     return EXIT_FAILURE;
 }
 
@@ -139,7 +139,7 @@ static int connect_socket(const char *path) {
 }
 
 static bool point(struct stream *s, int8_t dx, int8_t dy, uint32_t buttons) {
-#ifdef UC_HANDOFF_TEST
+#ifdef UNIVERSAL_CONTROL_HANDOFF_TEST
     if (test_pointing) return test_pointing(s, dx, dy, buttons);
 #endif
     if (!receive_frames(s) || !s->ready || !request(s, post_pointing, dx, dy, buttons)) {
@@ -150,7 +150,7 @@ static bool point(struct stream *s, int8_t dx, int8_t dy, uint32_t buttons) {
 }
 
 static bool read_state(int token, uint64_t *state) {
-#ifdef UC_HANDOFF_TEST
+#ifdef UNIVERSAL_CONTROL_HANDOFF_TEST
     (void)token;
     *state = test_state;
     return true;
@@ -314,7 +314,7 @@ static int control_request(char command) {
             return EXIT_SUCCESS;
         case 'N': return fail("virtual mouse is still starting");
         case 'K':
-            fprintf(stderr, "uc-handoff: button %u did not transfer keyboard control; click the destination manually\n",
+            fprintf(stderr, "universal-control-handoff: button %u did not transfer keyboard control; click the destination manually\n",
                     (unsigned)focus_button_number);
             return EXIT_FAILURE;
         case 'S': return fail("pointer is not on the expected Mac");

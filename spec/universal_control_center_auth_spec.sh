@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 
-source "$PWD/spec/support/uc_peer_fixtures.sh"
+source "$PWD/spec/support/universal_control_peer_fixtures.sh"
 
-Describe 'uc-center authentication'
+Describe 'universal-control-center authentication'
 setup() {
 	WORK_DIR="$(mktemp -d)"
-	RECEIVER="$WORK_DIR/mac-a/uc-center.app/Contents/MacOS/uc-center"
-	SENDER="$WORK_DIR/mac-b/uc-center.app/Contents/MacOS/uc-center"
-	export UC_CENTER_PORT=49373 FOCUS_MARKER="$WORK_DIR/focus-called"
+	RECEIVER="$WORK_DIR/mac-a/universal-control-center.app/Contents/MacOS/universal-control-center"
+	SENDER="$WORK_DIR/mac-b/universal-control-center.app/Contents/MacOS/universal-control-center"
+	export UNIVERSAL_CONTROL_CENTER_PORT=49373 FOCUS_MARKER="$WORK_DIR/focus-called"
 	mkdir -p "$(dirname "$RECEIVER")" "$(dirname "$SENDER")"
-	/usr/bin/swiftc -swift-version 6 -warnings-as-errors -D UC_CENTER_TEST \
-		-o "$RECEIVER" home/private_dot_config/private_karabiner/private_uc-center.swift || return 1
+	/usr/bin/swiftc -swift-version 6 -warnings-as-errors -D UNIVERSAL_CONTROL_CENTER_TEST \
+		-o "$RECEIVER" home/private_dot_config/private_karabiner/private_universal-control-center.swift || return 1
 	cp "$RECEIVER" "$SENDER"
-	uc_write_peer "$WORK_DIR/mac-a/uc-center-east" 127.0.0.1
-	cat >"$WORK_DIR/mac-a/uc-focus-display.sh" <<'STUB'
+	universal_control_write_peer "$WORK_DIR/mac-a/universal-control-center-east" 127.0.0.1
+	cat >"$WORK_DIR/mac-a/universal-control-focus-display.sh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$1" >>"$FOCUS_MARKER"
 [[ ! -f "$FOCUS_MARKER.fail" ]]
 STUB
-	chmod +x "$WORK_DIR/mac-a/uc-focus-display.sh"
-	cp "$WORK_DIR/mac-a/uc-focus-display.sh" "$WORK_DIR/mac-b/"
+	chmod +x "$WORK_DIR/mac-a/universal-control-focus-display.sh"
+	cp "$WORK_DIR/mac-a/universal-control-focus-display.sh" "$WORK_DIR/mac-b/"
 	"$RECEIVER" listen >"$WORK_DIR/stdout" 2>"$WORK_DIR/stderr" &
 	RECEIVER_PID=$!
-	uc_write_peer "$WORK_DIR/mac-b/uc-center-west" 127.0.0.1
+	universal_control_write_peer "$WORK_DIR/mac-b/universal-control-center-west" 127.0.0.1
 	for ((i = 0; i < 50; i++)); do
 		if "$SENDER" ping west 2>/dev/null; then return 0; fi
 		sleep 0.1
@@ -40,7 +40,7 @@ cleanup() {
 reset_peer() {
 	: >"$FOCUS_MARKER"
 	if [[ -f "$FOCUS_MARKER.fail" ]]; then /usr/bin/trash "$FOCUS_MARKER.fail"; fi
-	uc_write_peer "$WORK_DIR/mac-b/uc-center-west" 127.0.0.1
+	universal_control_write_peer "$WORK_DIR/mac-b/universal-control-center-west" 127.0.0.1
 }
 BeforeAll 'setup'
 AfterAll 'cleanup'
@@ -48,7 +48,7 @@ BeforeEach 'reset_peer'
 
 # the real sender refuses to send an expired request
 send_expired_auth() {
-	python3 - "$UC_CENTER_PORT" "$UC_TEST_PAIR_KEY" <<'PY'
+	python3 - "$UNIVERSAL_CONTROL_CENTER_PORT" "$UNIVERSAL_CONTROL_TEST_PAIR_KEY" <<'PY'
 import hmac
 import socket
 import sys
@@ -72,7 +72,7 @@ import sys
 
 with socket.create_server(('127.0.0.1', 0)) as server:
     server.settimeout(5)
-    os.environ['UC_CENTER_PORT'] = str(server.getsockname()[1])
+    os.environ['UNIVERSAL_CONTROL_CENTER_PORT'] = str(server.getsockname()[1])
     with subprocess.Popen([sys.argv[1], 'ping', 'west']) as sender:
         connection, _ = server.accept()
         with connection:
@@ -83,19 +83,19 @@ with socket.create_server(('127.0.0.1', 0)) as server:
 PY
 }
 invalid_peer_files_rejected() {
-	local content key="$UC_TEST_PAIR_KEY"
+	local content key="$UNIVERSAL_CONTROL_TEST_PAIR_KEY"
 	"$SENDER" validate west || return 1
 	for content in "bad host\n$key\n" "mac-b.local $key" "mac-b.local\nnot-a-key\n" \
 		"mac-b.local\n+${key:1}\n" "mac-b.local\n\n$key\n" \
 		"mac-b.local\n$key\nextra\n" "mac-b.local\n$key\n\n"; do
-		printf '%b' "$content" >"$WORK_DIR/mac-b/uc-center-west"
+		printf '%b' "$content" >"$WORK_DIR/mac-b/universal-control-center-west"
 		if "$SENDER" validate west 2>/dev/null; then return 1; fi
 	done
 }
 send_and_return() { "$SENDER" send west && "$SENDER" arrive; }
 
 It 'rejects a mismatched pair key without focusing a window'
-uc_write_peer "$WORK_DIR/mac-b/uc-center-west" 127.0.0.1 "$UC_TEST_OTHER_KEY"
+universal_control_write_peer "$WORK_DIR/mac-b/universal-control-center-west" 127.0.0.1 "$UNIVERSAL_CONTROL_TEST_OTHER_KEY"
 When run "$SENDER" send west
 The status should be failure
 The stderr should include 'denied the request'

@@ -10,5 +10,5 @@ id = "generic-api-key"
   description = "Deterministic pair keys in test fixtures"
   condition = "AND"
   regexTarget = "line"
-  paths = ['''spec/support/uc_peer_fixtures\.sh$''']
-  regexes = ['''^UC_TEST_(PAIR|OTHER)_KEY=''']
+  paths = ['''spec/support/universal_control_peer_fixtures\.sh$''']
+  regexes = ['''^UNIVERSAL_CONTROL_TEST_(PAIR|OTHER)_KEY=''']

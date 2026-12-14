@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 
-source "$PWD/spec/support/uc_peer_fixtures.sh"
+source "$PWD/spec/support/universal_control_peer_fixtures.sh"
 
-Describe 'uc-handoff.sh'
+Describe 'universal-control-handoff.sh'
 setup() {
 	WORK_DIR="$(mktemp -d)"
 	COMMANDS_FILE="$WORK_DIR/commands"
-	SCRIPT="$WORK_DIR/uc-handoff.sh"
-	cp home/private_dot_config/private_karabiner/executable_uc-handoff.sh "$SCRIPT"
+	SCRIPT="$WORK_DIR/universal-control-handoff.sh"
+	cp home/private_dot_config/private_karabiner/executable_universal-control-handoff.sh "$SCRIPT"
 	chmod +x "$SCRIPT"
 	: >"$COMMANDS_FILE"
 	export COMMANDS_FILE SCRIPT WORK_DIR
 
-	cat >"$WORK_DIR/uc-handoff-client" <<'STUB'
+	cat >"$WORK_DIR/universal-control-handoff-client" <<'STUB'
 #!/usr/bin/env bash
 printf 'client %s\n' "$*" >> "$COMMANDS_FILE"
 case "${1:-}" in
@@ -31,7 +31,7 @@ case "${1:-}" in
     *) exit 64 ;;
 esac
 STUB
-	cat >"$WORK_DIR/uc-center" <<'STUB'
+	cat >"$WORK_DIR/universal-control-center" <<'STUB'
 #!/usr/bin/env bash
 printf 'center %s\n' "$*" >> "$COMMANDS_FILE"
 case "${1:-}" in
@@ -65,7 +65,7 @@ if [[ "${2:-}" == query && "${3:-}" == --displays && "${4:-}" == --display ]]; t
     exit 0
 fi
 STUB
-	chmod +x "$WORK_DIR/uc-handoff-client" "$WORK_DIR/uc-center" "$WORK_DIR/yabai"
+	chmod +x "$WORK_DIR/universal-control-handoff-client" "$WORK_DIR/universal-control-center" "$WORK_DIR/yabai"
 
 	POINTER_STATE=local
 	YABAI_RESULT=neighbor
@@ -103,7 +103,7 @@ run_owner_route() {
 	YABAI_RESULT=edge DISPLAY_ID=43 bash "$SCRIPT" east
 }
 set_missing_client() {
-	mv "$WORK_DIR/uc-handoff-client" "$WORK_DIR/uc-handoff-client.disabled"
+	mv "$WORK_DIR/universal-control-handoff-client" "$WORK_DIR/universal-control-handoff-client.disabled"
 }
 
 It 'focuses a local west display first'
@@ -151,7 +151,7 @@ yabai -m display --focus east'
 End
 
 It 'keeps the west peer when a local neighbor disappears and the active display changes'
-uc_write_peer "$WORK_DIR/uc-center-west" peer.example
+universal_control_write_peer "$WORK_DIR/universal-control-center-west" peer.example
 When run run_layout_change
 The status should be success
 The result of function commands should equal 'client status
@@ -173,7 +173,7 @@ End
 
 configure_west_edge() {
 	YABAI_RESULT=edge
-	uc_write_peer "$WORK_DIR/uc-center-west" peer.example
+	universal_control_write_peer "$WORK_DIR/universal-control-center-west" peer.example
 	export YABAI_RESULT
 }
 Context 'when a configured west edge is available'
@@ -225,7 +225,7 @@ The result of function commands should not include 'center send east'
 End
 
 It 'returns through the owner and stages the current display before crossing east'
-uc_write_peer "$WORK_DIR/uc-center-east" mac-2.local
+universal_control_write_peer "$WORK_DIR/universal-control-center-east" mac-2.local
 When run run_owner_route
 The status should be success
 The result of function commands should equal 'client status

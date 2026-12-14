@@ -3,27 +3,27 @@ set -euo pipefail
 umask 077
 
 config_dir="$(dirname "$0")"
-source_file="$config_dir/uc-handoff.c"
-helper='/Library/PrivilegedHelperTools/local.uc-handoff'
-plist='/Library/LaunchDaemons/local.uc-handoff.plist'
-service='system/local.uc-handoff'
-legacy_policy='/private/etc/sudoers.d/uc-handoff'
+source_file="$config_dir/universal-control-handoff.c"
+helper='/Library/PrivilegedHelperTools/local.universal-control-handoff'
+plist='/Library/LaunchDaemons/local.universal-control-handoff.plist'
+service='system/local.universal-control-handoff'
+legacy_policy='/private/etc/sudoers.d/universal-control-handoff'
 if [[ "$EUID" == 0 || "$(/usr/bin/stat -f %u /dev/console)" != "$EUID" ]]; then
 	printf 'Run this installer as the participating Mac login user, without sudo.\n' >&2
 	exit 1
 fi
 
-stage=$(mktemp -d "${TMPDIR:-/tmp}/uc-handoff.XXXXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/universal-control-handoff.XXXXXXXX")
 trap '/usr/bin/trash "$stage"' EXIT
 /usr/bin/xcrun clang -std=c17 -O2 -Wall -Wextra -Werror -framework CoreGraphics \
 	-o "$stage/helper" "$source_file"
-cat >"$stage/local.uc-handoff.plist" <<EOF
+cat >"$stage/local.universal-control-handoff.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>local.uc-handoff</string>
+    <string>local.universal-control-handoff</string>
     <key>ProgramArguments</key>
     <array>
         <string>$helper</string>
@@ -39,7 +39,7 @@ cat >"$stage/local.uc-handoff.plist" <<EOF
         <key>Control</key>
         <dict>
             <key>SockPathName</key>
-            <string>/var/run/local.uc-handoff.sock</string>
+            <string>/var/run/local.universal-control-handoff.sock</string>
             <key>SockPathOwner</key>
             <integer>$EUID</integer>
             <key>SockPathMode</key>
@@ -49,7 +49,7 @@ cat >"$stage/local.uc-handoff.plist" <<EOF
 </dict>
 </plist>
 EOF
-/usr/bin/plutil -lint "$stage/local.uc-handoff.plist"
+/usr/bin/plutil -lint "$stage/local.universal-control-handoff.plist"
 
 /usr/bin/sudo -v
 if /usr/bin/sudo /bin/launchctl print "$service" >/dev/null 2>&1; then
@@ -57,15 +57,15 @@ if /usr/bin/sudo /bin/launchctl print "$service" >/dev/null 2>&1; then
 fi
 /usr/bin/sudo /bin/mkdir -p /Library/PrivilegedHelperTools
 /usr/bin/sudo /usr/bin/install -o root -g wheel -m 0755 "$stage/helper" "$helper"
-/usr/bin/sudo /usr/bin/install -o root -g wheel -m 0644 "$stage/local.uc-handoff.plist" "$plist"
+/usr/bin/sudo /usr/bin/install -o root -g wheel -m 0644 "$stage/local.universal-control-handoff.plist" "$plist"
 /usr/bin/sudo /bin/launchctl enable "$service"
 /usr/bin/sudo /bin/launchctl bootstrap system "$plist"
-/usr/bin/install -m 0700 "$stage/helper" "$config_dir/uc-handoff-client"
+/usr/bin/install -m 0700 "$stage/helper" "$config_dir/universal-control-handoff-client"
 
 for ((attempt = 0; attempt < 25; ++attempt)); do
-	if "$config_dir/uc-handoff-client" ready 2>"$stage/service-error"; then
+	if "$config_dir/universal-control-handoff-client" ready 2>"$stage/service-error"; then
 		if [[ -f "$legacy_policy" ]]; then
-			printf '# replaced by the local.uc-handoff launchd service\n' >"$stage/legacy-sudoers"
+			printf '# replaced by the local.universal-control-handoff launchd service\n' >"$stage/legacy-sudoers"
 			/usr/bin/sudo /usr/bin/install -o root -g wheel -m 0440 "$stage/legacy-sudoers" "$legacy_policy"
 		fi
 		printf 'Universal Control handoff service is ready.\n'

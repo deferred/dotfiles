@@ -3,9 +3,9 @@ set -euo pipefail
 umask 077
 
 config_dir="$(cd "$(dirname "$0")" && pwd)"
-app="$config_dir/uc-center.app"
-target="$app/Contents/MacOS/uc-center"
-label=local.uc-center
+app="$config_dir/universal-control-center.app"
+target="$app/Contents/MacOS/universal-control-center"
+label=local.universal-control-center
 domain="gui/$EUID"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 
@@ -26,9 +26,9 @@ if [[ $# -ne 0 ]]; then
 	fi
 fi
 
-stage=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/uc-center.XXXXXXXX")
+stage=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/universal-control-center.XXXXXXXX")
 trap '/usr/bin/trash "$stage"' EXIT
-stage_app="$stage/uc-center.app"
+stage_app="$stage/universal-control-center.app"
 /bin/mkdir -p "$stage_app/Contents/MacOS"
 cat >"$stage_app/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,9 +38,9 @@ cat >"$stage_app/Contents/Info.plist" <<'EOF'
     <key>CFBundleDisplayName</key>
     <string>Universal Control Center</string>
     <key>CFBundleExecutable</key>
-    <string>uc-center</string>
+    <string>universal-control-center</string>
     <key>CFBundleIdentifier</key>
-    <string>local.uc-center</string>
+    <string>local.universal-control-center</string>
     <key>CFBundleName</key>
     <string>Universal Control Center</string>
     <key>CFBundlePackageType</key>
@@ -56,15 +56,15 @@ cat >"$stage_app/Contents/Info.plist" <<'EOF'
 </dict>
 </plist>
 EOF
-/usr/bin/swiftc -swift-version 6 -O -warnings-as-errors -o "$stage_app/Contents/MacOS/uc-center" \
-	"$config_dir/uc-center.swift"
-"$stage_app/Contents/MacOS/uc-center" agent-plist "$target" >"$stage/$label.plist"
+/usr/bin/swiftc -swift-version 6 -O -warnings-as-errors -o "$stage_app/Contents/MacOS/universal-control-center" \
+	"$config_dir/universal-control-center.swift"
+"$stage_app/Contents/MacOS/universal-control-center" agent-plist "$target" >"$stage/$label.plist"
 /usr/bin/plutil -lint "$stage/$label.plist"
 /usr/bin/plutil -lint "$stage_app/Contents/Info.plist"
 /usr/bin/codesign --force --sign - "$stage_app"
 /usr/bin/codesign --verify --strict "$stage_app"
 if [[ $# == 2 ]]; then
-	peer_file="$config_dir/uc-center-$1"
+	peer_file="$config_dir/universal-control-center-$1"
 	if [[ -L "$peer_file" || (-e "$peer_file" && ! -f "$peer_file") ]]; then
 		printf 'Expected a regular peer file: %s\n' "$peer_file" >&2
 		exit 1
@@ -81,7 +81,7 @@ fi
 /usr/bin/ditto "$stage_app" "$app"
 peers=()
 for candidate in west east; do
-	[[ -f "$config_dir/uc-center-$candidate" ]] || continue
+	[[ -f "$config_dir/universal-control-center-$candidate" ]] || continue
 	if "$target" validate "$candidate"; then peers+=("$candidate"); fi
 done
 if ((${#peers[@]} == 0)); then
@@ -102,11 +102,11 @@ reached=0
 for candidate in "${peers[@]}"; do
 	printf 'Checking the %s peer. Approve Local Network access for Universal Control Center if macOS asks.\n' \
 		"$candidate"
-	if UC_CENTER_TIMEOUT=30 "$config_dir/uc-center" ping "$candidate"; then
+	if UNIVERSAL_CONTROL_CENTER_TIMEOUT=30 "$config_dir/universal-control-center" ping "$candidate"; then
 		reached=1
 	fi
 done
 if ((!reached)); then
 	printf 'No peer replied. Enable Universal Control Center in System Settings > Privacy & Security > Local Network,\n' >&2
-	printf 'finish pairing the other Mac, then run: %s/uc-center ping west|east\n' "$config_dir" >&2
+	printf 'finish pairing the other Mac, then run: %s/universal-control-center ping west|east\n' "$config_dir" >&2
 fi

@@ -1,6 +1,6 @@
-#define UC_HANDOFF_TEST
-#define main uc_handoff_production_main
-#include "../home/private_dot_config/private_karabiner/private_uc-handoff.c"
+#define UNIVERSAL_CONTROL_HANDOFF_TEST
+#define main universal_control_handoff_production_main
+#include "../home/private_dot_config/private_karabiner/private_universal-control-handoff.c"
 #undef main
 
 static unsigned test_points;

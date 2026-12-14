@@ -1,2 +1,2 @@
-spec/support/uc_peer_fixtures.sh:generic-api-key:3
-spec/support/uc_peer_fixtures.sh:generic-api-key:4
+spec/support/universal_control_peer_fixtures.sh:generic-api-key:3
+spec/support/universal_control_peer_fixtures.sh:generic-api-key:4

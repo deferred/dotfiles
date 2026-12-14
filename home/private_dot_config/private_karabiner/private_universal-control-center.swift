@@ -5,13 +5,13 @@ import Foundation
 import Network
 
 private func configuredPort() -> NWEndpoint.Port {
-    let value = ProcessInfo.processInfo.environment["UC_CENTER_PORT"] ?? "49372"
+    let value = ProcessInfo.processInfo.environment["UNIVERSAL_CONTROL_CENTER_PORT"] ?? "49372"
     return NWEndpoint.Port(value) ?? NWEndpoint.Port("49372")!
 }
 
 private let port = configuredPort()
 private let requestSeconds = 3.0
-private let label = "local.uc-center"
+private let label = "local.universal-control-center"
 private let nonceBytes = 16
 private let proofBytes = 32
 private let requestBytes = 1 + 8 + nonceBytes
@@ -30,7 +30,7 @@ private struct Peer {
 
 private func peer(_ direction: String) -> Peer? {
     guard directions.contains(direction),
-          let text = try? String(contentsOf: config.appendingPathComponent("uc-center-\(direction)"), encoding: .utf8),
+          let text = try? String(contentsOf: config.appendingPathComponent("universal-control-center-\(direction)"), encoding: .utf8),
           let match = text.wholeMatch(of: #/([a-zA-Z0-9.:%-]+)\n([a-fA-F0-9]{64})\n?/#)
     else { return nil }
     var secret = Data()
@@ -67,7 +67,7 @@ private func notExpired(_ deadline: Date?) -> Bool {
 
 private func arrive(until deadline: Date? = nil) -> Bool {
     guard notExpired(deadline) else { return false }
-#if UC_CENTER_TEST
+#if UNIVERSAL_CONTROL_CENTER_TEST
     // keep the loopback tests off the user's desktop
     let display: CGDirectDisplayID = 42
     func centerPointer() -> Bool { true }
@@ -95,7 +95,7 @@ private func focusDisplay(_ display: CGDirectDisplayID, until deadline: Date?) -
     guard timeout > 0 else { return false }
     let focusDeadline = DispatchTime.now() + timeout
     let focus = Process()
-    focus.executableURL = config.appendingPathComponent("uc-focus-display.sh")
+    focus.executableURL = config.appendingPathComponent("universal-control-focus-display.sh")
     focus.arguments = [String(display)]
     do {
         try focus.run()
@@ -196,7 +196,7 @@ private func send(to peer: Peer, action: UInt8, deadline: Date, receipt: Receipt
 }
 
 private func fail(_ message: String) -> Never {
-    FileHandle.standardError.write(Data("uc-center: \(message)\n".utf8))
+    FileHandle.standardError.write(Data("universal-control-center: \(message)\n".utf8))
     exit(EXIT_FAILURE)
 }
 

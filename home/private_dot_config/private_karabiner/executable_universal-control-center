@@ -3,14 +3,14 @@ set -euo pipefail
 umask 077
 
 config_dir="$(cd "$(dirname "$0")" && pwd)"
-app="$config_dir/uc-center.app"
+app="$config_dir/universal-control-center.app"
 
 # Network requests run through the app so macOS applies its Local Network permission.
 # The app stops at the shared deadline, so an expired request cannot act later.
 if [[ $# == 2 && ( "$1" == send || "$1" == ping ) && ( "$2" == west || "$2" == east ) ]]; then
-    timeout=${UC_CENTER_TIMEOUT:-5}
+    timeout=${UNIVERSAL_CONTROL_CENTER_TIMEOUT:-5}
     [[ "$timeout" =~ ^[0-9]+$ ]] || timeout=5
-    result="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)uc-center-result"
+    result="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)universal-control-center-result"
     token="$$-$RANDOM-$RANDOM-$(/bin/date +%s)"
     deadline=$(( $(/bin/date +%s) + timeout ))
     # serialize access to the shared receipt within the original timeout
@@ -24,9 +24,9 @@ if [[ $# == 2 && ( "$1" == send || "$1" == ping ) && ( "$2" == west || "$2" == e
         fi
         sleep 0.25
     done
-    printf 'uc-center: %s %s failed. Check the peer and Local Network access for Universal Control Center.\n' \
+    printf 'universal-control-center: %s %s failed. Check the peer and Local Network access for Universal Control Center.\n' \
         "$1" "$2" >&2
     exit 1
 fi
 
-exec "$app/Contents/MacOS/uc-center" "$@"
+exec "$app/Contents/MacOS/universal-control-center" "$@"

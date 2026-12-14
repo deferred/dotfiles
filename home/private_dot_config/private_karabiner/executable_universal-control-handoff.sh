@@ -3,8 +3,8 @@ set -euo pipefail
 
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 config_dir="$(dirname "$0")"
-client="$config_dir/uc-handoff-client"
-center_client="$config_dir/uc-center"
+client="$config_dir/universal-control-handoff-client"
+center_client="$config_dir/universal-control-center"
 direction=${1:-}
 case "$direction" in
 east | west) ;;
@@ -20,10 +20,10 @@ finish_crossing() {
 	fi
 	"$client" "$2" || keyboard_status=$?
 	if ((arrival_status != 0)); then
-		printf 'uc-handoff: pointer crossed but destination arrival failed.\n' >&2
+		printf 'universal-control-handoff: pointer crossed but destination arrival failed.\n' >&2
 	fi
 	if ((keyboard_status != 0)); then
-		printf 'uc-handoff: pointer crossed but keyboard transfer failed; click the destination manually.\n' >&2
+		printf 'universal-control-handoff: pointer crossed but keyboard transfer failed; click the destination manually.\n' >&2
 	fi
 	if ((arrival_status != 0 || keyboard_status != 0)); then
 		return 1
@@ -37,7 +37,7 @@ exec 8<"$0"
 pointer=local
 if [[ -x "$client" ]]; then
 	if ! pointer=$("$client" status) || [[ "$pointer" != local && "$pointer" != remote ]]; then
-		printf 'uc-handoff: could not read pointer state.\n' >&2
+		printf 'universal-control-handoff: could not read pointer state.\n' >&2
 		exit 1
 	fi
 fi
@@ -57,20 +57,20 @@ fi
 
 if result=$(yabai -m query --displays --display "$direction" 2>&1); then
 	if ! jq -e '.id | type == "number" and . > 0' >/dev/null <<<"$result"; then
-		printf 'uc-handoff: invalid display lookup result.\n' >&2
+		printf 'universal-control-handoff: invalid display lookup result.\n' >&2
 		exit 1
 	fi
 	exec yabai -m display --focus "$direction"
 fi
 
 if [[ "$result" != "could not locate a ${direction}ward display." ]]; then
-	printf 'uc-handoff: %s\n' "$result" >&2
+	printf 'universal-control-handoff: %s\n' "$result" >&2
 	exit 1
 fi
 
-[[ -f "$config_dir/uc-center-$direction" ]] || exit 0
+[[ -f "$config_dir/universal-control-center-$direction" ]] || exit 0
 if [[ ! -x "$client" ]]; then
-	printf 'uc-handoff: install the handoff client to cross a paired edge.\n' >&2
+	printf 'universal-control-handoff: install the handoff client to cross a paired edge.\n' >&2
 	exit 1
 fi
 "$center_client" validate "$direction"

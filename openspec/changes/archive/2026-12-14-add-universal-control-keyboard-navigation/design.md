@@ -35,7 +35,7 @@ configuration.
 
 ### Use west/east keyboard actions as the single entry point
 
-Karabiner maps the configured west and east keyboard actions to `uc-handoff.sh west` and `uc-handoff.sh east` on every
+Karabiner maps the configured west and east keyboard actions to `universal-control-handoff.sh west` and `universal-control-handoff.sh east` on every
 participating Mac. In the Colemak profile, these are the `Ctrl+Option+R` and `Ctrl+Option+D` actions. No direct display
 binding bypasses the coordinator.
 
@@ -54,11 +54,11 @@ location to the user and make the keyboard workflow depend on the current Mac.
 
 ### Use local-display precedence in one coordinator
 
-Implement `uc-handoff.sh west|east` as the only coordinator. While the pointer is local, it first asks Yabai for a local
+Implement `universal-control-handoff.sh west|east` as the only coordinator. While the pointer is local, it first asks Yabai for a local
 display in that direction. A successful lookup focuses that display and stops. Only Yabai's specific no-neighbor result
 permits a Universal Control attempt; other query errors fail without moving the pointer.
 
-At an outer edge, the coordinator requires `uc-center-west` or `uc-center-east`. The resulting implementation has no
+At an outer edge, the coordinator requires `universal-control-center-west` or `universal-control-center-east`. The resulting implementation has no
 unpaired west fallback or marker files. Direct skhd display bindings are not included, so they cannot bypass this
 decision path.
 
@@ -83,21 +83,21 @@ state source.
 
 ### Put shared arrival behavior in the user receiver
 
-The `uc-center` program owns the shared arrival function. The function finds the display containing the pointer, centers
-the pointer on that display, and invokes `uc-focus-display.sh` with the display identifier.
+The `universal-control-center` program owns the shared arrival function. The function finds the display containing the pointer, centers
+the pointer on that display, and invokes `universal-control-focus-display.sh` with the display identifier.
 
 The authenticated receiver calls this function after an outbound crossing. A local return calls the same function through
-the local `uc-center arrive` command. The focus script uses the Yabai policy: focus the eligible window under the centered
+the local `universal-control-center arrive` command. The focus script uses the Yabai policy: focus the eligible window under the centered
 pointer, otherwise focus a visible eligible window, and succeed when no eligible window exists.
 
 macOS Local Network privacy can block a bare receiver client launched by Karabiner or a detached tmux server. The installer
-packages `uc-center` as an agent app with a stable bundle identifier and Local Network usage description. The LaunchAgent
-declares that bundle identifier, and the managed `uc-center` wrapper starts authenticated `send` and `ping` requests
+packages `universal-control-center` as an agent app with a stable bundle identifier and Local Network usage description. The LaunchAgent
+declares that bundle identifier, and the managed `universal-control-center` wrapper starts authenticated `send` and `ping` requests
 through LaunchServices. The wrapper passes an absolute deadline and a unique token. The app stops at the deadline and
 writes the token to a fixed result file, so an expired request cannot act later and no per-request files pile up. `listen`
 and `arrive` commands run the app executable directly.
 
-Rejected alternative: moving centering into the shell script through `uc-handoff-client` would forgo the receiver's
+Rejected alternative: moving centering into the shell script through `universal-control-handoff-client` would forgo the receiver's
 CoreGraphics implementation and couple arrival to the privileged service.
 
 ### Use manual reciprocal peer mappings
@@ -153,7 +153,7 @@ second movement with more failure modes.
    paths.
 2. Implement the coordinator, helper protocol, shared arrival behavior, and single Karabiner west/east keyboard binding
    path.
-3. Apply the dotfiles on both Macs. Run `~/.config/karabiner/install-uc-handoff.sh` from each login session without `sudo`.
+3. Apply the dotfiles on both Macs. Run `~/.config/karabiner/install-universal-control-handoff.sh` from each login session without `sudo`.
 4. Install and test the receiver on both Macs as shown below. Upgrade both together and keep their clocks in sync.
    Older receivers cannot read signed deadlines.
 5. Verify keyboard-driven local display movement, outbound crossing, return crossing, window focus, and keyboard control
@@ -170,11 +170,11 @@ Generate one key per pair with `openssl rand -hex 32`. Enter it at both prompts 
 
 | Mac | Install with the peer's hostname | Test after both installs |
 | --- | --- | --- |
-| Mac 1 | `./install-uc-center.sh west mac-2.local` | `./uc-center ping west` |
-| Mac 2 | `./install-uc-center.sh east mac-1.local` | `./uc-center ping east` |
+| Mac 1 | `./install-universal-control-center.sh west mac-2.local` | `./universal-control-center ping west` |
+| Mac 2 | `./install-universal-control-center.sh east mac-1.local` | `./universal-control-center ping east` |
 
 `ping` checks reachability and the shared key. Check directions by hand. If the Macs swap sides, trash each old
-directional peer file before pairing again. Run `./install-uc-center.sh` without arguments after receiver updates
+directional peer file before pairing again. Run `./install-universal-control-center.sh` without arguments after receiver updates
 or after removing the last peer to stop the receiver.
 
 If `ping` fails after pairing, check **Privacy & Security > Local Network > Universal Control Center** on both Macs.

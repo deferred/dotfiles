@@ -1,8 +1,8 @@
-.config/karabiner/uc-center.app
-.config/karabiner/uc-center-east
-.config/karabiner/uc-center-west
-.config/karabiner/uc-handoff-client
-Library/LaunchAgents/local.uc-center.plist
+.config/karabiner/universal-control-center.app
+.config/karabiner/universal-control-center-east
+.config/karabiner/universal-control-center-west
+.config/karabiner/universal-control-handoff-client
+Library/LaunchAgents/local.universal-control-center.plist
 {{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/macos/**
 .claude/

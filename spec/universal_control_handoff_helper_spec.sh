@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 
-Describe 'private_uc-handoff.c'
+Describe 'private_universal-control-handoff.c'
 setup() {
 	WORK_DIR="$(mktemp -d)"
-	TEST_BIN="$WORK_DIR/uc-handoff-helper-test"
+	TEST_BIN="$WORK_DIR/universal-control-handoff-helper-test"
 	/usr/bin/xcrun clang -std=c17 -Wall -Wextra -Werror -framework CoreGraphics \
-		-o "$TEST_BIN" spec/uc_handoff_helper_test.c
+		-o "$TEST_BIN" spec/universal_control_handoff_helper_test.c
 	export TEST_BIN
 }
 cleanup() { /usr/bin/trash "$WORK_DIR" >/dev/null 2>&1 || true; }

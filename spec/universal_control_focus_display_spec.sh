@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 
-Describe 'uc-focus-display.sh'
+Describe 'universal-control-focus-display.sh'
 setup() {
 	WORK_DIR="$(mktemp -d)"
 	COMMANDS_FILE="$WORK_DIR/commands"
-	SCRIPT="$PWD/home/private_dot_config/private_karabiner/executable_uc-focus-display.sh"
+	SCRIPT="$PWD/home/private_dot_config/private_karabiner/executable_universal-control-focus-display.sh"
 	export COMMANDS_FILE SCRIPT
 	cat >"$WORK_DIR/yabai" <<'STUB'
 #!/usr/bin/env bash

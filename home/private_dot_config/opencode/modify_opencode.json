@@ -64,7 +64,10 @@ MANAGED_SETTINGS: JsonObject = {
     "agent": {
         "fast": {
             "mode": "subagent",
-        }
+        },
+        "smart": {
+            "mode": "subagent",
+        },
     },
     "provider": {
         "openai": {

@@ -19,9 +19,11 @@ Use the Worktrunk CLI `wt` to remove git worktrees.
    such as "remove the feature-x worktree", proceed without asking.
 
 3. **Run the removal**:
+
    ```bash
    wt remove <branch> --foreground
    ```
+
    Omit `<branch>` to remove the current worktree.
 
 4. **Handle failures**. If the command fails, suggest the appropriate flag:

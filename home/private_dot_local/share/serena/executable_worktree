@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exec serena "$@"
+{
+    IFS= read -r -d '' first
+    IFS= read -r -d '' state
+} < <(git worktree list --porcelain -z)
+primary=${first#worktree }
+if [[ "$root" -ef "$primary" || -d "$root/.serena" ]]; then
+    exec serena "$@"
+elif [[ $state == bare ]]; then
+    shared="$SERENA_HOME/shared$primary/memories"
+else
+    shared="$SERENA_HOME/projects$primary/.serena/memories"
+fi
+
+data="$SERENA_HOME/projects$root/.serena"
+link="$data/memories"
+mkdir -p "$data" "$shared"
+if [[ ! "$link" -ef "$shared" ]]; then
+    if [[ -L "$link" ]] || { [[ -e "$link" ]] && ! rmdir "$link"; }; then
+        echo "Preserving existing Serena memories at $link. Merge them into $shared first." >&2
+        exit 1
+    fi
+    ln -sn "$shared" "$link" || [[ "$link" -ef "$shared" ]]
+fi
+
+exec serena "$@"

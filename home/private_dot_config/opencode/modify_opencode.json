@@ -50,7 +50,7 @@ MANAGED_SETTINGS: JsonObject = {
         "serena": {
             "type": "local",
             "command": [
-                "serena",
+                "{env:HOME}/.local/share/serena/worktree",
                 "start-mcp-server",
                 "--context",
                 "ide",

@@ -4,6 +4,7 @@
 - Prefer commands defined in an existing makefile or justfile over custom commands.
 - When explaining, provide examples.
 - When explaining code, print relevant short code snippets.
+- Don't write separate documentation files unless instructed.
 
 ## git
 

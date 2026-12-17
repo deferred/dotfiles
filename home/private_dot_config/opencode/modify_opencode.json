@@ -64,9 +64,11 @@ MANAGED_SETTINGS: JsonObject = {
     "agent": {
         "fast": {
             "mode": "subagent",
+            "description": "Use for simple tasks that benefit from fast execution.",
         },
         "smart": {
             "mode": "subagent",
+            "description": "Use for complex reasoning, code review, and verification.",
         },
     },
     "provider": {

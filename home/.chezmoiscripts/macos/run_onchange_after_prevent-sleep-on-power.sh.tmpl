@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Preventing sleep on power' live "$@"
+
+# prevent automatic sleeping on AC power when the display is off
+sudo pmset -c sleep 0

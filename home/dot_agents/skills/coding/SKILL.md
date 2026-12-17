@@ -1,7 +1,7 @@
 ---
 name: coding
 description: >
-  Use whenever writing any code.
+  Use whenever writing or reasoning about any code.
 ---
 
 # Coding

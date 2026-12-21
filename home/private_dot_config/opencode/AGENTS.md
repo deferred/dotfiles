@@ -5,6 +5,7 @@
 - When explaining, provide examples.
 - When explaining code, print relevant short code snippets.
 - Don't write separate documentation files unless instructed.
+- When creating one-off files, like reports, put them in /tmp.
 
 ## git
 

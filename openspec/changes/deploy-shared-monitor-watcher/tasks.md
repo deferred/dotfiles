@@ -2,20 +2,20 @@
 
 ## 1. Build the Swift CLI and discover displays
 
-- [ ] 1.1 Create `baton/Package.swift` for Swift 6 and macOS 15. Use `universal-control/Package.swift`
+- [x] 1.1 Create `baton/Package.swift` for Swift 6 and macOS 15. Use `universal-control/Package.swift`
   as the toolchain reference for Argument Parser, Swift Testing and Command Line Tools linking. Add `BatonCore`,
   `Baton` (product `baton`) and `BatonTests` under `baton/`.
   In `Sources/Baton/`, define default preview and `setup`, `apply`, `status`, `restore` subcommands.
   Reject flags such as `--apply` and positional IDs. Keep the existing Bash script and ShellSpec tests as references.
   From `baton/`, run `swift build` and `swift test`. Check that `swift run baton --help`
   lists all four commands and CLI tests reject legacy syntax before touching hardware.
-- [ ] 1.2 After 1.1, implement `Discovery` and a bounded Foundation `Process` runner in
+- [x] 1.2 After 1.1, implement `Discovery` and a bounded Foundation `Process` runner in
   `baton/Sources/BatonCore/`. Pass arguments directly. Match `m1ddc display list all detailed` and
   `m1ddc display list detailed` by unique AN serial, vendor and model. Verify the online display ID, UUID and external
   status with CoreGraphics. Reject missing, placeholder and duplicate serials. Use names only for display labels.
   Add fixtures to `baton/Tests/BatonTests/` for reordered lists, non-Dell hardware, timeouts,
   malformed output, mismatches and duplicate serials. Run `swift test` in `baton/`. Only unique matches qualify.
-- [ ] 1.3 After 1.2, implement `DisplayControl` and `Recovery` in `baton/Sources/BatonCore/`.
+- [x] 1.3 After 1.2, implement `DisplayControl` and `Recovery` in `baton/Sources/BatonCore/`.
   Before `aspace disable UUID`, recheck identity, an active built-in panel and a known open lid via IOKit
   `AppleClamshellState`. Atomically save vendor, model, serial, UUID and pending state in
   `~/Library/Application Support/local.baton/recovery.json` using Codable (directory 0700, file 0600).
@@ -26,7 +26,7 @@
 
 ## 2. Learn and follow one connection
 
-- [ ] 2.1 After 1.3, implement `Setup` and `MonitorProfile` in `baton/Sources/BatonCore/`.
+- [x] 2.1 After 1.3, implement `Setup` and `MonitorProfile` in `baton/Sources/BatonCore/`.
   Connect `setup` in `baton/Sources/Baton/`.
   Prompt for a target if several qualify. Collect two identical reads each for user-confirmed local and other inputs.
   Reject equal values. Get consent to disable and require two local reads while off within 60 seconds.
@@ -34,7 +34,7 @@
   serial, UUID, `here` and `away` to `~/Library/Application Support/local.baton/profile.json`.
   Use Codable, `UInt16` readings and owner-only permissions. Fake prompts, time and both tools under
   `baton/Tests/BatonTests/`. Run `swift test` in `baton/`. Failures must preserve the old profile.
-- [ ] 2.2 After 2.1, implement `Watcher` in `baton/Sources/BatonCore/`. Connect preview and `apply`
+- [x] 2.2 After 2.1, implement `Watcher` in `baton/Sources/BatonCore/`. Connect preview and `apply`
   in `baton/Sources/Baton/`. Validate the profile. Poll `m1ddc --read-wait 100 display serial=… get input`
   every two seconds. Require two identical learned readings. Reset on error, unknown input or gaps over five seconds.
   Serialize events and actions. Use `NSWorkspace` sleep and wake notifications and `CGDisplayRegisterReconfigurationCallback`.
@@ -42,7 +42,7 @@
   every 30 seconds. Back off after action failures. Test both Dell pairs, plain codes, stale reads and cable removal
   in `baton/Tests/BatonTests/`. Run `swift test` in `baton/`. Expect one change per confirmed
   switch, no writes in preview and no monitor input writes in any mode.
-- [ ] 2.3 After 2.2, wire `status` and `restore` in `baton/Sources/Baton/`. In
+- [x] 2.3 After 2.2, wire `status` and `restore` in `baton/Sources/Baton/`. In
   `baton/Sources/BatonCore/`, use a per-user advisory lock for writers and Dispatch sources for INT and TERM.
   Keep `status` read-only. Report setup, running state and pending recovery. On `restore`, stop the controller and wait
   for the lock. Controlled stops must restore only owned targets. On restart, reconcile pending actions before requiring
@@ -52,7 +52,7 @@
 
 ## 3. Deploy at login
 
-- [ ] 3.1 After 2.3, add `home/.chezmoiscripts/macos/run_after_install-baton.sh.tmpl` and
+- [x] 3.1 After 2.3, add `home/.chezmoiscripts/macos/run_after_install-baton.sh.tmpl` and
   `home/Library/LaunchAgents/local.baton.plist.tmpl`. Gate both in `home/.chezmoiignore` to macOS arm64.
   Build `swift build --package-path baton -c release --product baton` from the repository root.
   Stage and check `--help` before replacing `~/.local/bin/baton`. Preserve the working binary on failure.
@@ -60,7 +60,7 @@
   Set `RunAtLoad`, restart on failure and throttle for 60 seconds. Reload only for a changed binary or plist, or a missing
   agent. Follow the AirDrop hook's GUI and destination checks. From the repo root check `chezmoi apply --dry-run --verbose`.
   Run `plutil -lint` on the rendered plist. Expect a valid command without IDs. Check a failed build keeps the old binary.
-- [ ] 3.2 After 3.1, update `baton/Sources/Baton/` to start the installed agent after successful setup
+- [x] 3.2 After 3.1, update `baton/Sources/Baton/` to start the installed agent after successful setup
   releases its lock. Exit successfully if no profile or recovery is due. Use OSLog `Logger` with subsystem
   `local.baton` for transitions and errors. Keep samples in preview. Document setup, cable changes,
   `restore` and `aspace enable UUID` in CLI help. In `baton/`, run `swift test` and

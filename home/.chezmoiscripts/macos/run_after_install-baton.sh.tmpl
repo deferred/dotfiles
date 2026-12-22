@@ -1,0 +1,39 @@
+{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
+#!/bin/bash
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Installing Baton' quiet "$@"
+
+home={{ .chezmoi.destDir | quote }}
+label=local.baton
+domain="gui/$(id -u)"
+bin="$home/.local/bin"
+plist="$home/Library/LaunchAgents/$label.plist"
+stamp="$home/Library/Caches/$label.sha256"
+/usr/bin/plutil -lint "$plist"
+cd {{ .chezmoi.sourceDir | dir | quote }}
+swift build --package-path baton -c release --product baton
+mkdir -p "$bin"
+stage=$(mktemp -d "$bin/.baton.XXXXXXXX")
+trap '/usr/bin/trash "$stage"' EXIT
+install -m 755 baton/.build/release/baton "$stage/baton"
+"$stage/baton" --help >/dev/null
+changed=false
+if [[ ! -x "$bin/baton" ]] || ! cmp -s "$stage/baton" "$bin/baton"; then
+	mv -f "$stage/baton" "$bin/baton"
+	changed=true
+fi
+
+if [[ "$home" == "$HOME" ]] && /bin/launchctl print "$domain" >/dev/null 2>&1; then
+	mkdir -p "$home/Library/Caches"
+	shasum -a 256 "$bin/baton" "$plist" >"$stage/digest"
+	if ! /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
+		/bin/launchctl bootstrap "$domain" "$plist"
+	elif $changed || ! cmp -s "$stage/digest" "$stamp"; then
+		/bin/launchctl bootout "$domain/$label"
+		/bin/launchctl bootstrap "$domain" "$plist"
+	fi
+	mv -f "$stage/digest" "$stamp"
+fi
+{{ end -}}

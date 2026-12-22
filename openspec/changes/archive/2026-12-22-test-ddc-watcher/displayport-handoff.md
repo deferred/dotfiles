@@ -4,7 +4,7 @@
 
 We tested each Mac separately with `m1ddc` 1.3.4 and `aspace` 0.4.0. Each passed all 80 reads and five live round trips.
 On the DisplayPort (DP) Mac, Yabai reported 2 → 1 → 2 displays each time. The watcher ignored five failed reads
-during switches. We stopped it with both displays active. We have not tested both watchers running together.
+during switches. We stopped it with both displays active. The user later reported that both watchers worked together.
 
 ## Why we kept `m1ddc` and `aspace`
 

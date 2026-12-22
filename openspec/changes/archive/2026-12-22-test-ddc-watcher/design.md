@@ -6,7 +6,7 @@ Yabai already moves windows on display changes. The test depends on reading the 
 
 ## Goals / Non-Goals
 
-Test one USB-C Mac with the lid open. Leave window placement to Yabai.
+Test each Mac with the lid open. Leave window placement to Yabai.
 
 ## Decisions
 
@@ -18,12 +18,12 @@ Test one USB-C Mac with the lid open. Leave window placement to Yabai.
 - Use `aspace` with the local Dell UUID. Check its current state before acting and verify the result after each change.
 - Use preview mode for the probe. The user sets each test state and checks 20 readings after the input settles.
 
-| Dell input | Dell desktop on Mac | Expected result |
+| Dell input | Dell desktop on USB-C Mac | Expected result |
 | --- | --- | --- |
-| USB-C | On | 20/20 reads of `27` |
-| DisplayPort | On | 20/20 reads of `15` |
+| USB-C | On | 20/20 reads of `6939` |
+| DisplayPort | On | 20/20 reads of `6927` |
 | DisplayPort | Off | Record only |
-| USB-C | Off | 20/20 reads of `27` |
+| USB-C | Off | 20/20 reads of `6939` |
 
 ## Risks / Trade-offs
 

@@ -30,6 +30,7 @@ private final class MoveFixture {
     var moveStatus: Int32 = 0
     var returnStatus: Int32 = 0
     var keyboardStatus: Int32 = 0
+    var keyboardConfirmed = false
     var currentDisplayID = 42
     var returnStarted: DispatchSemaphore?
     var releaseReturn: DispatchSemaphore?
@@ -111,6 +112,7 @@ private final class MoveFixture {
             }
             return CommandResult(status: returnStatus)
         case ["focus-local"], ["focus-remote"]:
+            keyboardConfirmed = keyboardStatus == 0
             return CommandResult(status: keyboardStatus, output: keyboardStatus == 0 ? "Keyboard handoff confirmed\n" : "")
         default:
             return CommandResult(status: 64, error: "unexpected handoff command")
@@ -238,7 +240,10 @@ func pairedOuterEdgeStagesBeforeCrossingAndFinishesBothTransfers() throws {
     var requests = [(CenterAction, PeerDirection)]()
     let controller = MoveController(
         inventory: try fixture.inventory(),
-        centerRequest: { action, peer, _ in requests.append((action, peer.direction)) }
+        centerRequest: { action, peer, _ in
+            #expect(fixture.keyboardConfirmed)
+            requests.append((action, peer.direction))
+        }
     )
 
     let output = try controller.perform(direction: .west)
@@ -336,7 +341,10 @@ func remoteReturnRunsArrivalAndLocalKeyboardTransfer() throws {
     var arrivalCalls = 0
     let controller = MoveController(
         inventory: try fixture.inventory(),
-        arrival: { _ in arrivalCalls += 1 }
+        arrival: { _ in
+            #expect(fixture.keyboardConfirmed)
+            arrivalCalls += 1
+        }
     )
 
     _ = try controller.perform(direction: .east)

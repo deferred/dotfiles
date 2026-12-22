@@ -145,6 +145,7 @@ struct MoveController {
     }
 
     private func finishCrossing(arrival: () throws -> Void, keyboard: String) throws -> String {
+        let keyboardResult = client([keyboard])
         var arrivalError: Error?
         do {
             try arrival()
@@ -152,7 +153,6 @@ struct MoveController {
             arrivalError = error
         }
 
-        let keyboardResult = client([keyboard])
         let keyboardError = keyboardResult.succeeded
             ? nil
             : commandMessage(keyboardResult, fallback: "handoff command failed")

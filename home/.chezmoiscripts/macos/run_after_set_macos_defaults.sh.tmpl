@@ -92,6 +92,9 @@ defaults write com.apple.weather.menu "NSStatusItem Preferred Position Item-0" -
 # Displays                                                                    #
 ###############################################################################
 
+# show resolutions as a list in System Settings > Displays
+defaults write com.apple.Displays-Settings.extension showListByDefault -bool true
+
 # use CoreBrightness to avoid editing its root-owned preferences directly
 /usr/bin/osascript -l JavaScript <<'EOF'
 ObjC.import("Foundation");

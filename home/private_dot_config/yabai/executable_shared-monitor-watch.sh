@@ -43,10 +43,10 @@ sample() {
 		raw=error
 	fi
 
-	# the P2725QE reports 0x1b1b for USB-C and 0x1b0f for DP over the USB-C link
-	case "$raw" in
-	27 | 6939) input=27 ;;
-	15 | 6927) input=15 ;;
+	# match the full P2725QE reply because the high byte identifies the local link
+	case "$local_input:$raw" in
+	27:27 | 27:6939 | 15:3867) input=27 ;;
+	27:15 | 27:6927 | 15:3855) input=15 ;;
 	*) input=unknown ;;
 	esac
 	state=$(aspace is-enabled "$uuid") || state=unknown
@@ -57,11 +57,12 @@ sample() {
 		decision=confirming
 		previous=$input
 	else
-		case "$input:$state" in
-		27:off) decision=enable ;;
-		15:on) decision=disable ;;
-		*) decision=unchanged ;;
-		esac
+		decision=unchanged
+		if [[ $input == "$local_input" && $state == off ]]; then
+			decision=enable
+		elif [[ $input != "$local_input" && $state == on ]]; then
+			decision=disable
+		fi
 	fi
 	if [[ $mode != apply && ($decision == enable || $decision == disable) ]]; then
 		decision=would-$decision
@@ -73,7 +74,7 @@ sample() {
 }
 
 watch_dell() {
-	local mode=preview limit=0 previous='' serial uuid i
+	local mode=preview limit=0 local_input=27 previous='' serial uuid i
 	case ${1:-} in
 	--probe)
 		limit=20
@@ -84,8 +85,12 @@ watch_dell() {
 		shift
 		;;
 	esac
+	if [[ ${1:-} == --dp ]]; then
+		local_input=15
+		shift
+	fi
 	if [[ $# != 2 || $1 == -* || -z $1 || -z $2 ]]; then
-		printf 'Usage: %s [--probe|--apply] SERIAL UUID\n' "$0" >&2
+		printf 'Usage: %s [--probe|--apply] [--dp] SERIAL UUID\n' "$0" >&2
 		return 2
 	fi
 	serial=$1

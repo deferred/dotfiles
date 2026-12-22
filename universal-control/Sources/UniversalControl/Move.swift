@@ -124,7 +124,10 @@ struct MoveController {
 
         let crossed = client([direction.rawValue])
         guard crossed.succeeded else { throw MoveError.handoffFailed("could not cross the paired edge") }
+        return try finishRemoteMove(to: peer)
+    }
 
+    private func finishRemoteMove(to peer: Peer) throws -> String {
         let deadline = Date().addingTimeInterval(5)
         return try finishCrossing(
             arrival: { try centerRequest(.send, peer, deadline) },
@@ -134,7 +137,10 @@ struct MoveController {
 
     private func returnFromRemote(_ direction: PeerDirection) throws -> String {
         let returned = client(["return-\(direction.rawValue)"])
-        if returned.status == 2 { return "" }
+        if returned.status == 2 {
+            guard let peer = try loadPeer(direction) else { return "" }
+            return try finishRemoteMove(to: peer)
+        }
         guard returned.succeeded else { throw MoveError.handoffFailed("could not return toward the local domain") }
 
         let deadline = Date().addingTimeInterval(5)

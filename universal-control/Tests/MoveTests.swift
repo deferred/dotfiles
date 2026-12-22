@@ -356,7 +356,31 @@ func remoteReturnRunsArrivalAndLocalKeyboardTransfer() throws {
 }
 
 @Test
-func remoteBoundaryIsASuccessWithoutArrival() throws {
+func moveBetweenDisplaysOnWestPeerCentersAndFocusesThatPeer() throws {
+    let fixture = try MoveFixture()
+    fixture.pointer = "remote\n"
+    fixture.returnStatus = 2
+    try fixture.writePeer(.west)
+    var destinations = [PeerDirection]()
+    let controller = MoveController(
+        inventory: try fixture.inventory(),
+        arrival: { _ in Issue.record("unexpected local arrival") },
+        centerRequest: { action, peer, _ in
+            #expect(action == .send)
+            #expect(fixture.keyboardConfirmed)
+            destinations.append(peer.direction)
+        }
+    )
+
+    _ = try controller.perform(direction: .west)
+
+    #expect(destinations == [.west])
+    #expect(fixture.events.contains { $0.hasSuffix("focus-remote") })
+    #expect(!fixture.events.contains { $0.hasSuffix("focus-local") })
+}
+
+@Test
+func unpairedRemoteBoundaryIsASuccessWithoutArrival() throws {
     let fixture = try MoveFixture()
     fixture.pointer = "remote\n"
     fixture.returnStatus = 2

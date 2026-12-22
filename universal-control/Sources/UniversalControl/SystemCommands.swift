@@ -38,7 +38,6 @@ struct SystemCommands {
 
     let launchctl: String
     let lsof: String
-    let stat: String
     let sudo: String
     let log: String
     let yabai: String
@@ -52,7 +51,6 @@ struct SystemCommands {
         consoleUID: uid_t? = nil,
         launchctl: String = "/bin/launchctl",
         lsof: String = "/usr/sbin/lsof",
-        stat: String = "/usr/bin/stat",
         sudo: String = "/usr/bin/sudo",
         log: String = "/usr/bin/log",
         yabai: String? = nil,
@@ -61,7 +59,6 @@ struct SystemCommands {
     ) {
         self.launchctl = launchctl
         self.lsof = lsof
-        self.stat = stat
         self.sudo = sudo
         self.log = log
         self.yabai = yabai ?? YabaiExecutable.resolve()
@@ -95,6 +92,8 @@ struct SystemCommands {
         let errorCollector = DataCollector()
         process.standardOutput = outputPipe
         process.standardError = errorPipe
+        let exited = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exited.signal() }
         do {
             try process.run()
 
@@ -110,7 +109,7 @@ struct SystemCommands {
                 readers.leave()
             }
 
-            process.waitUntilExit()
+            exited.wait()
             readers.wait()
         } catch {
             return CommandResult(status: 127, output: "", error: error.localizedDescription)
@@ -137,8 +136,6 @@ struct SystemCommands {
 
     func consoleUID() -> uid_t? {
         if let consoleUIDOverride { return consoleUIDOverride }
-        let result = run(stat, ["-f", "%u", "/dev/console"])
-        guard result.succeeded else { return nil }
-        return UInt32(result.output.trimmingCharacters(in: .whitespacesAndNewlines))
+        return FileMetadata.at(URL(fileURLWithPath: "/dev/console"))?.owner
     }
 }

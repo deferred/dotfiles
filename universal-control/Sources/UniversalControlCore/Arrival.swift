@@ -2,7 +2,7 @@ import CoreGraphics
 import Darwin
 import Foundation
 
-public enum CenterAction: String, CaseIterable {
+public enum CenterAction: String, CaseIterable, Sendable {
     case ping
     case send
     case west

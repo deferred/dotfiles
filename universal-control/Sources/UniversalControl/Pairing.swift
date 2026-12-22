@@ -364,7 +364,3 @@ struct PairingController {
     }
 
 }
-
-private extension PeerDirection {
-    var opposite: PeerDirection { self == .west ? .east : .west }
-}

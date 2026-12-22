@@ -231,6 +231,7 @@ private final class CenterFixture {
         #!/bin/sh
         printf '%s\\n' "$*" >> "$UNIVERSAL_CONTROL_TEST_YABAI_LOG"
         case "$*" in
+          *"--displays id,index --display west") printf '%s' '{"id":43,"index":2}' ;;
           *"--displays id,index"*) printf '%s' '[{"id":42,"index":1}]' ;;
           *"--window mouse"*) printf '%s\\n' 'could not locate a window below the cursor.' >&2; exit 1 ;;
           *"--spaces index,is-visible"*) printf '%s' '[{"index":1,"is-visible":true}]' ;;
@@ -336,6 +337,20 @@ func centerRejectsAnInvalidRequestProof() throws {
 
     #expect(result.status != 0)
     #expect(!result.error.contains(wrongKey.map { String(format: "%02x", $0) }.joined()))
+}
+
+@Test
+func outwardRequestTargetsTheDisplayAwayFromTheKeyboardOwner() throws {
+    let fixture = try CenterFixture()
+    let yabai = try fixture.makeYabai()
+    try fixture.startReceiver(yabai: yabai)
+
+    let result = try fixture.runRequest("outward", yabai: yabai)
+    let log = try String(contentsOf: fixture.yabaiLog, encoding: .utf8)
+
+    #expect(result.status == 0)
+    #expect(log.contains("--display west"))
+    #expect(log.contains("--spaces index,is-visible --display 2"))
 }
 
 @Test

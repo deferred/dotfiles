@@ -3,11 +3,6 @@ import Darwin
 import Foundation
 import UniversalControlCore
 
-enum CenterAction: String {
-    case ping
-    case send
-}
-
 private final class LaunchResult: @unchecked Sendable {
     var error: Error?
 }

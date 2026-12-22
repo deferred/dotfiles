@@ -23,6 +23,17 @@ private func makeArrival(
 }
 
 @Test
+func outwardMoveStopsWithoutWarpingAtTheLastDisplay() throws {
+    let arrival = Arrival(
+        command: { _ in result("", status: 1, error: "could not locate a westward display.\n") },
+        currentDisplay: { 42 },
+        warp: { _ in Issue.record("unexpected pointer movement"); return false }
+    )
+
+    try arrival.arrive(toward: .west)
+}
+
+@Test
 func prefersAnEligibleWindowUnderThePointer() throws {
     let (arrival, calls) = makeArrival { arguments in
         if arguments == ["-m", "query", "--displays", "id,index"] {

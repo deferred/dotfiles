@@ -3,6 +3,8 @@ import Foundation
 public enum PeerDirection: String, CaseIterable, Sendable {
     case west
     case east
+
+    public var opposite: PeerDirection { self == .west ? .east : .west }
 }
 
 public struct RuntimePaths: Sendable {

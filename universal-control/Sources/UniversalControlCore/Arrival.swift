@@ -2,6 +2,20 @@ import CoreGraphics
 import Darwin
 import Foundation
 
+public enum CenterAction: String, CaseIterable {
+    case ping
+    case send
+    case outward
+
+    public var wireCode: UInt8 {
+        switch self {
+        case .ping: 0
+        case .send: 1
+        case .outward: 2
+        }
+    }
+}
+
 public enum ArrivalError: Error, LocalizedError, Equatable {
     case noCurrentDisplay
     case pointerCenterFailed
@@ -113,16 +127,24 @@ public struct Arrival {
         self.now = now
     }
 
-    public func arrive(until deadline: Date? = nil) throws {
+    public func arrive(toward direction: PeerDirection? = nil, until deadline: Date? = nil) throws {
         try check(deadline)
-        let display = try currentDisplay()
+        let focusDeadline = min(now().addingTimeInterval(2), deadline ?? .distantFuture)
+        let target: Display?
+        if let direction {
+            guard let neighbor = try neighbor(in: direction, until: focusDeadline) else { return }
+            target = neighbor
+        } else {
+            target = nil
+        }
+        let display = try target?.id ?? currentDisplay()
         let bounds = CGDisplayBounds(display)
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         guard warp(center) else { throw ArrivalError.pointerCenterFailed }
         try check(deadline)
-        let focusDeadline = min(now().addingTimeInterval(2), deadline ?? .distantFuture)
         do {
-            try focus(display: display, until: focusDeadline)
+            let index = try target?.index ?? displayIndex(for: display, until: focusDeadline)
+            try focus(displayIndex: index, until: focusDeadline)
         } catch {
             if now() < (deadline ?? .distantFuture) { _ = warp(center) }
             throw error
@@ -131,13 +153,29 @@ public struct Arrival {
         guard warp(center) else { throw ArrivalError.pointerCenterFailed }
     }
 
-    private func focus(display: CGDirectDisplayID, until deadline: Date) throws {
+    private func neighbor(in direction: PeerDirection, until deadline: Date) throws -> Display? {
+        let lookup = try runCommand(
+            ["-m", "query", "--displays", "id,index", "--display", direction.rawValue],
+            until: deadline
+        )
+        if lookup.status != 0, lookup.error.trimmingCharacters(in: .whitespacesAndNewlines) ==
+            "could not locate a \(direction.rawValue)ward display." { return nil }
+        guard lookup.status == 0,
+              let display = try? decoder.decode(Display.self, from: Data(lookup.output.utf8)),
+              display.id > 0, display.index > 0 else { throw ArrivalError.displayLookupFailed }
+        return display
+    }
+
+    private func displayIndex(for display: CGDirectDisplayID, until deadline: Date) throws -> Int {
         let displayResult = try runCommand(["-m", "query", "--displays", "id,index"], until: deadline)
         guard displayResult.status == 0,
               let displays = try? decoder.decode([Display].self, from: Data(displayResult.output.utf8)),
               let index = displays.first(where: { $0.id == display })?.index
         else { throw ArrivalError.displayLookupFailed }
+        return index
+    }
 
+    private func focus(displayIndex index: Int, until deadline: Date) throws {
         let properties = "id,display,role,root-window,has-ax-reference,is-visible"
         let mouse = try runCommand(["-m", "query", "--windows", properties, "--window", "mouse"], until: deadline)
         if mouse.status == 0 {

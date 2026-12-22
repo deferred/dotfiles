@@ -77,7 +77,7 @@ struct MoveController {
             case .local:
                 return try moveFromLocal(direction)
             case .remote:
-                return try returnFromRemote(direction)
+                return try moveFromRemote(direction)
             }
         }
     }
@@ -127,18 +127,23 @@ struct MoveController {
         return try finishRemoteMove(to: peer)
     }
 
-    private func finishRemoteMove(to peer: Peer) throws -> String {
+    private func finishRemoteMove(to peer: Peer, action: CenterAction = .send) throws -> String {
         let deadline = Date().addingTimeInterval(5)
         return try finishCrossing(
-            arrival: { try centerRequest(.send, peer, deadline) },
+            arrival: { try centerRequest(action, peer, deadline) },
             keyboard: "focus-remote"
         )
     }
 
-    private func returnFromRemote(_ direction: PeerDirection) throws -> String {
+    private func moveFromRemote(_ direction: PeerDirection) throws -> String {
+        let peer = try loadPeer(direction)
+        if let peer, try loadPeer(direction.opposite) == nil {
+            return try finishRemoteMove(to: peer, action: .outward)
+        }
+
         let returned = client(["return-\(direction.rawValue)"])
         if returned.status == 2 {
-            guard let peer = try loadPeer(direction) else { return "" }
+            guard let peer else { return "" }
             return try finishRemoteMove(to: peer)
         }
         guard returned.succeeded else { throw MoveError.handoffFailed("could not return toward the local domain") }

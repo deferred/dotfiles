@@ -48,10 +48,10 @@ private func notExpired(_ deadline: Date?) -> Bool {
     deadline.map { $0 > Date() } ?? true
 }
 
-private func arrive(until deadline: Date? = nil) -> Bool {
+private func arrive(toward direction: PeerDirection?, until deadline: Date) -> Bool {
     guard notExpired(deadline) else { return false }
     do {
-        try Arrival().arrive(until: deadline)
+        try Arrival().arrive(toward: direction, until: deadline)
         return true
     } catch {
         return false
@@ -87,7 +87,7 @@ private func listen() throws -> Never {
             }
             let request = data.prefix(requestBytes)
             let message = request + challenge
-            guard let action = request.first, action <= 1,
+            guard let action = CenterAction.allCases.first(where: { $0.wireCode == request.first }),
                   let deadline = decodedDeadline(Data(request.dropFirst().prefix(8))),
                    let peer = peers.first(where: {
                        HMAC<SHA256>.isValidAuthenticationCode(
@@ -98,7 +98,8 @@ private func listen() throws -> Never {
                 return
             }
             logger.notice("receiver accepted authenticated request")
-            let success = deadline > Date() && (action == 0 || arrive(until: deadline))
+            let direction = action == .outward ? peer.direction.opposite : nil
+            let success = deadline > Date() && (action == .ping || arrive(toward: direction, until: deadline))
             let result = Data([success ? 1 : 0])
             let reply = result + proof(for: message + result, key: SymmetricKey(data: peer.key))
             connection.send(content: reply, completion: .contentProcessed { _ in
@@ -163,10 +164,10 @@ do {
        let direction = PeerDirection(rawValue: args[1]), peer(direction) != nil {
         exit(EXIT_SUCCESS)
     }
-    if args.count == 6, (args[0] == "request" && (args[1] == "send" || args[1] == "ping")),
+    if args.count == 6, args[0] == "request", let action = CenterAction(rawValue: args[1]),
                let direction = PeerDirection(rawValue: args[2]), let target = peer(direction),
                let expiry = TimeInterval(args[5]) {
-        send(to: target, action: args[1] == "ping" ? 0 : 1,
+        send(to: target, action: action.wireCode,
              deadline: Date(timeIntervalSince1970: expiry),
              receipt: (URL(fileURLWithPath: args[3]), args[4]))
     } else {

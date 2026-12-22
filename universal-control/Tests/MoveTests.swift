@@ -356,17 +356,16 @@ func remoteReturnRunsArrivalAndLocalKeyboardTransfer() throws {
 }
 
 @Test
-func moveBetweenDisplaysOnWestPeerCentersAndFocusesThatPeer() throws {
+func moveBetweenDisplaysOnWestPeerSkipsThePointerSweep() throws {
     let fixture = try MoveFixture()
     fixture.pointer = "remote\n"
-    fixture.returnStatus = 2
     try fixture.writePeer(.west)
     var destinations = [PeerDirection]()
     let controller = MoveController(
         inventory: try fixture.inventory(),
         arrival: { _ in Issue.record("unexpected local arrival") },
         centerRequest: { action, peer, _ in
-            #expect(action == .send)
+            #expect(action == .outward)
             #expect(fixture.keyboardConfirmed)
             destinations.append(peer.direction)
         }
@@ -375,8 +374,27 @@ func moveBetweenDisplaysOnWestPeerCentersAndFocusesThatPeer() throws {
     _ = try controller.perform(direction: .west)
 
     #expect(destinations == [.west])
+    #expect(!fixture.events.contains { $0.hasSuffix("return-west") })
     #expect(fixture.events.contains { $0.hasSuffix("focus-remote") })
     #expect(!fixture.events.contains { $0.hasSuffix("focus-local") })
+}
+
+@Test
+func movingTowardTheOwnerStillReturnsFromTheWestPeer() throws {
+    let fixture = try MoveFixture()
+    fixture.pointer = "remote\n"
+    try fixture.writePeer(.west)
+    var arrivals = 0
+    let controller = MoveController(
+        inventory: try fixture.inventory(),
+        arrival: { _ in arrivals += 1 },
+        centerRequest: { _, _, _ in Issue.record("unexpected peer request") }
+    )
+
+    _ = try controller.perform(direction: .east)
+
+    #expect(fixture.events.contains { $0.hasSuffix("return-east") })
+    #expect(arrivals == 1)
 }
 
 @Test

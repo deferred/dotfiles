@@ -44,7 +44,7 @@ Prepare `aspace enable "$uuid"` in the recovery terminal with the variable set t
 
 ## 2. Check input readings before automation
 
-After each input settles, run `bash "$watcher" --probe --dp "$serial" "$uuid"` once. Each run takes about 45 seconds.
+After each input settles, run `bash "$watcher" --probe "$serial" "$uuid"` once. Each run takes about 45 seconds.
 Check `desktop=` against the table. Record raw values and counts for each row.
 
 | Step | User selects | Local Dell desktop | Expected input |
@@ -64,9 +64,9 @@ Verify two displays return. Stop and report any failed required row, ambiguous c
 
 ## 3. Check live switching after the probe passes
 
-Start on DP with the Dell enabled. Always pass `--dp` on this Mac. The default is USB-C.
-Preview with `bash "$watcher" --dp "$serial" "$uuid"`. Expect `decision=unchanged` after two DP reads.
-Stop preview with Ctrl-C, then run `bash "$watcher" --apply --dp "$serial" "$uuid"` in the foreground.
+Start on DP with the Dell enabled. Both Macs use the same commands with their own local UUIDs.
+Preview with `bash "$watcher" "$serial" "$uuid"`. Expect `decision=unchanged` after two DP reads on the DP Mac.
+Stop preview with Ctrl-C, then run `bash "$watcher" --apply "$serial" "$uuid"` in the foreground.
 Ask the user for five DP → USB-C → DP round trips. Wait for windows to move at each step.
 Log `yabai -m query --displays | jq length` after each switch. Expect 2 → 1 → 2 each time, with windows reachable.
 

@@ -32,8 +32,7 @@ aspace() {
 }
 
 sequence() {
-	local local_input=$1 mode=apply desktop=on previous='' serial=ABC uuid=dell reading
-	shift
+	local mode=apply desktop=on previous='' serial=ABC uuid=dell reading
 	for reading in "$@"; do
 		sample || return 1
 	done
@@ -49,7 +48,7 @@ The output should not include 'disable dell'
 End
 
 It 'changes the Dell once each way on USB-C'
-When run sequence 27 6927 6927 6927 6939 6939 6939
+When run sequence 6927 6927 6927 6939 6939 6939
 The status should be success
 The lines of output should equal 8
 The line 3 of output should equal 'disable dell'
@@ -59,46 +58,39 @@ End
 It 'previews a disconnect on the DP Mac when the Dell shows USB-C'
 reading=3867
 desktop=on
-When run watch_dell --probe --dp ABC dell
+When run watch_dell --probe ABC dell
 The status should be success
-The output should include 'input=27 desktop=on decision=would-disable'
+The output should include 'desired=off desktop=on decision=would-disable'
 The output should not include 'disable dell'
 End
 
 It 'changes the Dell once each way on DP after two matching reads'
-When run sequence 15 3855 3855 3867 3867 3867 3855 3855 3855
+When run sequence 3855 3855 3867 3867 3867 3855 3855 3855
 The status should be success
 The lines of output should equal 10
 The line 5 of output should equal 'disable dell'
 The line 9 of output should equal 'enable dell'
 End
 
-It 'rejects replies from another link and restarts confirmation on DP'
-When run sequence 15 3867 6939 6939 3867 error 3867 27 27
+It 'requires identical replies even when both suggest a disconnect'
+When run sequence 3867 6927 3867
 The status should be success
-The output should include 'decision=hold'
 The output should not include 'disable dell'
 End
 
-It 'ignores DP link replies in USB-C mode'
-When run sequence 27 3855 3855 3867 3867
+It 'holds on plain input codes because they omit the local port'
+When run sequence 15 15 27 27
 The status should be success
-The output should include 'decision=hold'
+The output should include 'raw=15 desired=unknown desktop=on decision=hold'
+The output should include 'raw=27 desired=unknown desktop=on decision=hold'
 The output should not include 'disable dell'
 End
 
 It 'requires a fresh pair after errors, unknown codes and input changes'
-When run sequence 27 15 error 15 110 15 17 15 27 15
+When run sequence 6927 error 6927 110 6927 6939 6927
 The status should be success
 The output should include 'decision=hold'
 The output should not include 'disable dell'
-End
-
-It 'accepts plain input codes'
-When run sequence 27 15 15 27 27
-The status should be success
-The line 3 of output should equal 'disable dell'
-The line 6 of output should equal 'enable dell'
 End
 
 It 'rejects a UUID from another display'
@@ -110,7 +102,7 @@ End
 
 It 'keeps the Dell on when the built-in panel is off'
 panel=off
-When run sequence 27 15 15
+When run sequence 3867 3867
 The status should be failure
 The stderr should include 'No active built-in screen'
 The output should not include 'disable dell'

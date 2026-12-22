@@ -38,43 +38,42 @@ change_desktop() {
 }
 
 sample() {
-	local raw input state decision
+	local raw desired state decision
 	if ! raw=$(m1ddc --read-wait 100 display "serial=$serial" get input); then
 		raw=error
 	fi
 
-	# match the full P2725QE reply because the high byte identifies the local link
-	case "$local_input:$raw" in
-	27:27 | 27:6939 | 15:3867) input=27 ;;
-	27:15 | 27:6927 | 15:3855) input=15 ;;
-	*) input=unknown ;;
+	# the P2725QE reports the local port in the high byte and the selected port in the low byte
+	case "$raw" in
+	6939 | 3855) desired=on ;;
+	6927 | 3867) desired=off ;;
+	*) desired=unknown ;;
 	esac
 	state=$(aspace is-enabled "$uuid") || state=unknown
-	if [[ $input == unknown || ($state != on && $state != off) ]]; then
+	if [[ $desired == unknown || ($state != on && $state != off) ]]; then
 		decision=hold
 		previous=''
-	elif [[ $input != "$previous" ]]; then
+	elif [[ $raw != "$previous" ]]; then
 		decision=confirming
-		previous=$input
-	else
+		previous=$raw
+	elif [[ $state == "$desired" ]]; then
 		decision=unchanged
-		if [[ $input == "$local_input" && $state == off ]]; then
-			decision=enable
-		elif [[ $input != "$local_input" && $state == on ]]; then
-			decision=disable
-		fi
+	elif [[ $desired == on ]]; then
+		decision=enable
+	else
+		decision=disable
 	fi
 	if [[ $mode != apply && ($decision == enable || $decision == disable) ]]; then
 		decision=would-$decision
 	fi
-	printf '%s raw=%s input=%s desktop=%s decision=%s\n' "$(date +%T)" "$raw" "$input" "$state" "$decision"
+	printf '%s raw=%s desired=%s desktop=%s decision=%s\n' "$(date +%T)" "$raw" "$desired" "$state" "$decision"
 	case "$decision" in
 	enable | disable) change_desktop "$decision" ;;
 	esac
 }
 
 watch_dell() {
-	local mode=preview limit=0 local_input=27 previous='' serial uuid i
+	local mode=preview limit=0 previous='' serial uuid i
 	case ${1:-} in
 	--probe)
 		limit=20
@@ -85,12 +84,8 @@ watch_dell() {
 		shift
 		;;
 	esac
-	if [[ ${1:-} == --dp ]]; then
-		local_input=15
-		shift
-	fi
 	if [[ $# != 2 || $1 == -* || -z $1 || -z $2 ]]; then
-		printf 'Usage: %s [--probe|--apply] [--dp] SERIAL UUID\n' "$0" >&2
+		printf 'Usage: %s [--probe|--apply] SERIAL UUID\n' "$0" >&2
 		return 2
 	fi
 	serial=$1

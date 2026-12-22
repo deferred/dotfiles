@@ -17,6 +17,9 @@ brew "jrnl"
 brew "k9s"
 brew "mas"
 brew "pam-reattach"
+{{ if eq .chezmoi.arch "arm64" }}
+brew "m1ddc"
+{{ end }}
 
 cask "1password"
 cask "1password-cli"

@@ -26,8 +26,8 @@ or reconnection with OpenDisplay. Reconsider it if the CLI supports this layout 
 Test one Mac at a time. Keep both Macs awake with lids open. Ask the user to select DP, set DDC/CI on and Auto Select off,
 and move the chat and a recovery terminal to the built-in screen. Ask for one joystick change at a time.
 
-The USB-C test used Homebrew `m1ddc` 1.3.4 and the [aspace CLI](https://github.com/asumaran/aspace/releases/tag/v0.4.0).
-Put both on `PATH`. From the repo root, run:
+On Apple Silicon, `chezmoi apply` installs Homebrew `m1ddc` and the checksum-verified `aspace` release.
+Run it first, then confirm both commands are on `PATH`. From the repo root, run:
 
 ```bash
 watcher=home/private_dot_config/yabai/executable_shared-monitor-watch.sh

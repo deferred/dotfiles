@@ -423,7 +423,7 @@ func centerAcceptsAuthenticatedArrivalWithoutARealDesktop() throws {
     try fixture.startReceiver(yabai: yabai)
 
     let result = try fixture.runRequest("send", yabai: yabai)
-    let log = try String(contentsOf: fixture.yabaiLog)
+    let log = try String(contentsOf: fixture.yabaiLog, encoding: .utf8)
 
     #expect(result.status == 0)
     #expect(log.contains("--displays id,index"))

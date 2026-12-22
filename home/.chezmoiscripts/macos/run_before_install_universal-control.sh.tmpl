@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Deploying Universal Control' live "$@"
+
+source_home={{ .chezmoi.sourceDir | quote }}
+home={{ .chezmoi.destDir | quote }}
+if [[ "{{ .chezmoi.os }}" != darwin || "$home" != "$HOME" ]]; then
+	exit 0
+fi
+
+package_dir="${UNIVERSAL_CONTROL_PACKAGE_DIR:-$source_home/../universal-control}"
+package_dir="$(cd "$package_dir" && pwd -P)"
+dist="$package_dir/dist"
+local_dir="$home/.local"
+bin_dir="$local_dir/bin"
+libexec="$local_dir/libexec"
+release="$libexec/universal-control"
+cli="$bin_dir/universal-control"
+digest_file="$release/.source-digest"
+
+present() {
+	[[ -e "$1" || -L "$1" ]]
+}
+
+directory() {
+	[[ -d "$1" && ! -L "$1" ]]
+}
+
+fail() {
+	printf 'Universal Control deployment: %s\n' "$1" >&2
+	exit 1
+}
+
+package_digest() {
+	(
+		cd "$package_dir"
+		/usr/bin/shasum -a 256 Package.swift Package.resolved build-release.sh Info.plist
+		find Sources -type f \( -name '*.swift' -o -name '*.c' -o -name '*.h' \) -print0 |
+			LC_ALL=C sort -z | xargs -0 /usr/bin/shasum -a 256
+	) | /usr/bin/shasum -a 256 | /usr/bin/cut -d ' ' -f 1
+}
+
+managed_cli_link() {
+	[[ -L "$cli" && "$(/usr/bin/readlink "$cli")" == "$release/universal-control" ]]
+}
+
+valid_dist() {
+	local candidate="$1" item name count=0
+	directory "$candidate" || return 1
+	if [[ "$candidate" == "$release" ]]; then
+		[[ -f "$digest_file" && ! -L "$digest_file" && "$(<"$digest_file")" =~ ^[0-9a-f]{64}$ ]] || return 1
+	fi
+	for item in "$candidate"/* "$candidate"/.[!.]* "$candidate"/..?*; do
+		if [[ "$item" == "$digest_file" ]]; then continue; fi
+		if ! present "$item"; then continue; fi
+		count=$((count + 1))
+		name="${item##*/}"
+		case "$name" in
+		universal-control|universal-control-handoff)
+			[[ -f "$item" && ! -L "$item" && -x "$item" ]] || return 1
+			;;
+		universal-control-receiver.app.zip)
+			[[ -f "$item" && ! -L "$item" ]] || return 1
+			;;
+		*) return 1 ;;
+		esac
+	done
+	[[ "$count" -eq 3 ]]
+}
+
+ensure_cli_link() {
+	if present "$cli"; then
+		managed_cli_link
+	else
+		/bin/ln -s "$release/universal-control" "$cli"
+	fi
+}
+
+restore_previous_release() {
+	local message="$1"
+	if present "$release" && ! /usr/bin/trash "$release" >/dev/null 2>&1; then
+		fail "$message; could not remove the failed release. Previous release remains at $previous"
+	fi
+	if present "$previous" && ! /bin/mv "$previous" "$release"; then
+		fail "$message; previous release remains at $previous; fix the error and rerun chezmoi apply"
+	fi
+	fail "$message"
+}
+
+for path in "$local_dir" "$bin_dir" "$libexec"; do
+	if present "$path" && ! directory "$path"; then
+		fail "refusing an unsafe destination directory: $path"
+	fi
+done
+/bin/mkdir -p "$bin_dir" "$libexec"
+if present "$release" && ! valid_dist "$release"; then
+	fail "refusing to replace an unmanaged or incomplete release: $release"
+fi
+if present "$cli" && ! managed_cli_link; then
+	fail "refusing to replace an unrelated CLI: $cli"
+fi
+
+digest="$(package_digest)"
+if present "$release" && [[ "$(<"$digest_file")" == "$digest" ]]; then
+	ensure_cli_link || fail "could not restore the managed CLI link"
+	exit 0
+fi
+
+if ! /bin/bash "$package_dir/build-release.sh"; then
+	fail 'the Universal Control release build failed; the active release was preserved'
+fi
+valid_dist "$dist" || fail 'the release build did not produce the expected dist contents'
+
+stage="$(/usr/bin/mktemp -d "$libexec/.universal-control-stage.XXXXXXXX")"
+install_started=false
+cleanup_stage() {
+	if [[ $? -ne 0 && "$install_started" == true ]]; then
+		printf '%s\n' 'The runtime may have changed. Fix the error and rerun chezmoi apply.' >&2
+	fi
+	if present "$stage"; then /usr/bin/trash "$stage" >/dev/null 2>&1 || true; fi
+}
+trap cleanup_stage EXIT
+new_release="$stage/release"
+/usr/bin/ditto "$dist" "$new_release"
+valid_dist "$new_release" || fail 'the staged release is invalid'
+
+install_started=true
+if ! "$new_release/universal-control" install; then
+	fail 'the staged Universal Control install failed; the active release was preserved'
+fi
+printf '%s\n' "$digest" >"$new_release/.source-digest"
+
+previous="$libexec/.universal-control-previous.$$"
+present "$previous" && fail "refusing to reuse an incomplete deployment: $previous"
+if present "$release" && ! /bin/mv "$release" "$previous"; then
+	fail 'could not stage the active release for replacement'
+fi
+if ! /bin/mv "$new_release" "$release"; then
+	restore_previous_release 'could not activate the staged release'
+fi
+if ! ensure_cli_link; then
+	restore_previous_release 'could not activate the managed CLI link'
+fi
+if present "$previous" && ! /usr/bin/trash "$previous" >/dev/null 2>&1; then
+	fail "deployment succeeded but the previous release remains at $previous"
+fi

@@ -21,7 +21,7 @@
                                     "modifiers": { "mandatory": ["control", "option"], "optional": ["caps_lock"] }
                                 },
                                 "to": [
-                                    { "shell_command": "\"$HOME/.config/karabiner/universal-control-handoff.sh\" west", "repeat": false }
+                                    { "shell_command": "\"$HOME/.local/bin/universal-control\" move west", "repeat": false }
                                 ]
                             },
                             {
@@ -38,7 +38,7 @@
                                     "modifiers": { "mandatory": ["control", "option"], "optional": ["caps_lock"] }
                                 },
                                 "to": [
-                                    { "shell_command": "\"$HOME/.config/karabiner/universal-control-handoff.sh\" east", "repeat": false }
+                                    { "shell_command": "\"$HOME/.local/bin/universal-control\" move east", "repeat": false }
                                 ]
                             }
                         ]

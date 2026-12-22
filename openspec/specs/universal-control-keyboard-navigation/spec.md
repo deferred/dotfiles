@@ -121,27 +121,6 @@ correct it when needed, without requiring an opt-in flag or a destination click 
 - **WHEN** keyboard control still does not match the pointer after correction
 - **THEN** the system reports that a manual destination click is required
 
-### Requirement: Reciprocal edge pairing
-
-Each computer domain SHALL support at most one authenticated peer on each horizontal edge, with reciprocal directions on
-the two paired Macs.
-
-#### Scenario: Pair a west and east edge
-
-- **WHEN** Mac A configures Mac B as its west peer
-- **THEN** Mac B is configured with Mac A as its east peer using the same pair key
-
-#### Scenario: Add or remove a local display
-
-- **GIVEN** the relative west/east position of paired Macs does not change
-- **WHEN** a local display is added, removed, or rearranged within one Mac's display domain
-- **THEN** the peer mapping remains valid without a configuration change
-
-#### Scenario: Peer request has invalid authentication
-
-- **WHEN** a destination receives an arrival request without a valid pair-key proof
-- **THEN** the destination rejects the request without changing pointer or window focus
-
 ### Requirement: Owner-domain routing
 
 The system SHALL route navigation between remote Macs through the physical keyboard owner's local display domain.
@@ -167,3 +146,52 @@ SHALL report the operation as partially completed.
 
 - **WHEN** the pointer crossing succeeds but destination centering or window focus fails
 - **THEN** the system attempts keyboard transfer and reports that the pointer already moved
+
+### Requirement: Direct navigation
+
+`universal-control move west|east` SHALL work without a keyboard binding. Direct calls and shortcuts SHALL share
+routing, arrival, keyboard transfer and error behavior using authenticated edge mappings owned by lifecycle.
+Overlapping moves SHALL use the latest pointer state.
+
+#### Scenario: Direct crossing
+
+- **GIVEN** a paired Mac lies beyond the current outer display
+- **WHEN** a user runs `move` toward that Mac from a terminal
+- **THEN** the pointer crosses, the destination runs arrival and the system checks keyboard control
+
+#### Scenario: Shortcut during a return
+
+- **WHEN** a shortcut fires while another command returns to the keyboard owner's Mac
+- **THEN** the second move waits for the return and reads the new state or times out without moving
+
+#### Scenario: Local movement without the runtime
+
+- **GIVEN** the user has removed both helpers and all pairings
+- **WHEN** a user invokes `move` toward an adjacent local display
+- **THEN** navigation still focuses the adjacent display
+
+### Requirement: Local arrival command
+
+`universal-control center` SHALL apply arrival behavior to the current local display without crossing a border,
+contacting a peer or transferring keyboard control.
+
+#### Scenario: No eligible window
+
+- **WHEN** a user runs `center` on a local display with no eligible window
+- **THEN** the pointer moves to the display center and the command succeeds
+
+#### Scenario: Focus failed
+
+- **WHEN** centering succeeds but focusing an eligible window fails
+- **THEN** the command reports the focus failure and exits nonzero
+
+### Requirement: Authenticated edge mappings
+
+Navigation SHALL consume authenticated edge mappings owned by lifecycle without defining how peers are configured.
+The destination SHALL reject an arrival request without a valid authentication proof before changing pointer or window
+focus.
+
+#### Scenario: Peer request has invalid authentication
+
+- **WHEN** a destination receives an arrival request without a valid authentication proof
+- **THEN** the destination rejects the request without changing pointer or window focus

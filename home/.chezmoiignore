@@ -2,7 +2,6 @@
 .chezmoiscripts/macos/**
 .claude/
 .config/karabiner/
-.local/bin/universal-control
 .config/k9s/
 .config/linearmouse/
 .config/skhd/

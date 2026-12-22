@@ -243,6 +243,7 @@ func pairedOuterEdgeStagesBeforeCrossingAndFinishesBothTransfers() throws {
         centerRequest: { action, peer, _ in
             #expect(fixture.keyboardConfirmed)
             requests.append((action, peer.direction))
+            return .completed
         }
     )
 
@@ -285,7 +286,7 @@ func movementUsesTheCurrentDisplayAfterAChange() throws {
     try fixture.writePeer(.west)
     let controller = MoveController(
         inventory: try fixture.inventory(),
-        centerRequest: { _, _, _ in }
+        centerRequest: { _, _, _ in .completed }
     )
 
     _ = try controller.perform(direction: .west)
@@ -302,7 +303,7 @@ func failedCrossingDoesNotStartArrivalOrKeyboardTransfer() throws {
     var requests = 0
     let controller = MoveController(
         inventory: try fixture.inventory(),
-        centerRequest: { _, _, _ in requests += 1 }
+        centerRequest: { _, _, _ in requests += 1; return .completed }
     )
 
     do {
@@ -365,9 +366,10 @@ func moveBetweenDisplaysOnWestPeerSkipsThePointerSweep() throws {
         inventory: try fixture.inventory(),
         arrival: { _ in Issue.record("unexpected local arrival") },
         centerRequest: { action, peer, _ in
-            #expect(action == .outward)
+            #expect(action == .west)
             #expect(fixture.keyboardConfirmed)
             destinations.append(peer.direction)
+            return .completed
         }
     )
 
@@ -380,21 +382,61 @@ func moveBetweenDisplaysOnWestPeerSkipsThePointerSweep() throws {
 }
 
 @Test
-func movingTowardTheOwnerStillReturnsFromTheWestPeer() throws {
+func westEdgeOnWestPeerStopsWithoutCrossing() throws {
+    let fixture = try MoveFixture()
+    fixture.pointer = "remote\n"
+    try fixture.writePeer(.west)
+    let controller = MoveController(
+        inventory: try fixture.inventory(),
+        centerRequest: { _, _, _ in .edge }
+    )
+
+    _ = try controller.perform(direction: .west)
+
+    #expect(!fixture.events.contains { $0.contains("return-") })
+}
+
+@Test
+func movingTowardTheOwnerStopsAtTheExternalDisplayBeforeReturning() throws {
     let fixture = try MoveFixture()
     fixture.pointer = "remote\n"
     try fixture.writePeer(.west)
     var arrivals = 0
+    var moves = 0
     let controller = MoveController(
         inventory: try fixture.inventory(),
         arrival: { _ in arrivals += 1 },
-        centerRequest: { _, _, _ in Issue.record("unexpected peer request") }
+        centerRequest: { action, peer, _ in
+            #expect(action == .east)
+            #expect(peer.direction == .west)
+            moves += 1
+            return moves == 1 ? .completed : .edge
+        }
     )
 
     _ = try controller.perform(direction: .east)
+    #expect(moves == 1)
+    #expect(arrivals == 0)
+    #expect(!fixture.events.contains { $0.hasSuffix("return-east") })
 
+    _ = try controller.perform(direction: .east)
+    #expect(moves == 2)
     #expect(fixture.events.contains { $0.hasSuffix("return-east") })
     #expect(arrivals == 1)
+}
+
+@Test
+func failedDisplayRequestDoesNotCrossToTheOwner() throws {
+    let fixture = try MoveFixture()
+    fixture.pointer = "remote\n"
+    try fixture.writePeer(.west)
+    let controller = MoveController(
+        inventory: try fixture.inventory(),
+        centerRequest: { _, _, _ in throw MoveTestError.arrival }
+    )
+
+    #expect(throws: MoveTestError.self) { try controller.perform(direction: .east) }
+    #expect(!fixture.events.contains { $0.hasSuffix("return-east") })
 }
 
 @Test

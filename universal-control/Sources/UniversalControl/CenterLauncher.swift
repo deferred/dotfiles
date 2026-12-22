@@ -58,7 +58,8 @@ struct CenterLauncher {
         return configuration
     }
 
-    func request(_ action: CenterAction, peer: Peer, deadline: Date) throws {
+    @discardableResult
+    func request(_ action: CenterAction, peer: Peer, deadline: Date) throws -> CenterResult {
         guard deadline > Date() else { throw CenterLauncherError.expired }
         let token = UUID().uuidString
         let receipt = try makeReceipt()
@@ -74,10 +75,9 @@ struct CenterLauncher {
         try launch(arguments)
         while Date() < deadline {
             if let data = try? Data(contentsOf: receipt), !data.isEmpty {
-                guard String(data: data, encoding: .utf8) == token else {
-                    throw CenterLauncherError.invalidReceipt
-                }
-                return
+                if data == CenterResult.completed.receipt(token: token) { return .completed }
+                if action.isMove, data == CenterResult.edge.receipt(token: token) { return .edge }
+                throw CenterLauncherError.invalidReceipt
             }
             Thread.sleep(forTimeInterval: 0.02)
         }

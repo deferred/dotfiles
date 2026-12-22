@@ -2,6 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 import Testing
+@testable import UniversalControl
 @testable import UniversalControlCore
 
 private enum CenterTestError: Error {
@@ -232,6 +233,7 @@ private final class CenterFixture {
         printf '%s\\n' "$*" >> "$UNIVERSAL_CONTROL_TEST_YABAI_LOG"
         case "$*" in
           *"--displays id,index --display west") printf '%s' '{"id":43,"index":2}' ;;
+          *"--displays id,index --display east") printf '%s\\n' 'could not locate a eastward display.' >&2; exit 1 ;;
           *"--displays id,index"*) printf '%s' '[{"id":42,"index":1}]' ;;
           *"--window mouse"*) printf '%s\\n' 'could not locate a window below the cursor.' >&2; exit 1 ;;
           *"--spaces index,is-visible"*) printf '%s' '[{"index":1,"is-visible":true}]' ;;
@@ -340,17 +342,34 @@ func centerRejectsAnInvalidRequestProof() throws {
 }
 
 @Test
-func outwardRequestTargetsTheDisplayAwayFromTheKeyboardOwner() throws {
+func westRequestTargetsTheWestDisplay() throws {
     let fixture = try CenterFixture()
     let yabai = try fixture.makeYabai()
     try fixture.startReceiver(yabai: yabai)
 
-    let result = try fixture.runRequest("outward", yabai: yabai)
+    let result = try fixture.runRequest("west", yabai: yabai)
     let log = try String(contentsOf: fixture.yabaiLog, encoding: .utf8)
 
     #expect(result.status == 0)
     #expect(log.contains("--display west"))
     #expect(log.contains("--spaces index,is-visible --display 2"))
+}
+
+@Test
+func eastRequestReportsTheEdgeToTheKeyboardOwner() throws {
+    let fixture = try CenterFixture()
+    let yabai = try fixture.makeYabai()
+    try fixture.startReceiver(yabai: yabai)
+    let paths = RuntimePaths(home: fixture.senderHome)
+    let peer = try #require(try Peer.load(direction: .west, from: paths))
+    let launcher = CenterLauncher(paths: paths) { arguments in
+        let result = try fixture.runSender(arguments, yabai: yabai)
+        try #require(result.status == 0)
+    }
+
+    let result = try launcher.request(.east, peer: peer, deadline: Date().addingTimeInterval(5))
+
+    #expect(result == .edge)
 }
 
 @Test

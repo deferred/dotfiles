@@ -48,14 +48,16 @@ private func notExpired(_ deadline: Date?) -> Bool {
     deadline.map { $0 > Date() } ?? true
 }
 
-private func arrive(toward direction: PeerDirection?, until deadline: Date) -> Bool {
-    guard notExpired(deadline) else { return false }
-    do {
-        try Arrival().arrive(toward: direction, until: deadline)
-        return true
-    } catch {
-        return false
+private func perform(_ action: CenterAction, until deadline: Date) -> CenterResult? {
+    guard notExpired(deadline) else { return nil }
+    let direction: PeerDirection?
+    switch action {
+    case .ping: return .completed
+    case .send: direction = nil
+    case .west: direction = .west
+    case .east: direction = .east
     }
+    return try? Arrival().arrive(toward: direction, until: deadline)
 }
 
 private func listen() throws -> Never {
@@ -98,9 +100,7 @@ private func listen() throws -> Never {
                 return
             }
             logger.notice("receiver accepted authenticated request")
-            let direction = action == .outward ? peer.direction.opposite : nil
-            let success = deadline > Date() && (action == .ping || arrive(toward: direction, until: deadline))
-            let result = Data([success ? 1 : 0])
+            let result = Data([perform(action, until: deadline)?.rawValue ?? 0])
             let reply = result + proof(for: message + result, key: SymmetricKey(data: peer.key))
             connection.send(content: reply, completion: .contentProcessed { _ in
                 connection.cancel()
@@ -114,7 +114,7 @@ private func listen() throws -> Never {
 
 private typealias Receipt = (file: URL, token: String)
 
-private func send(to peer: Peer, action: UInt8, deadline: Date, receipt: Receipt? = nil) -> Never {
+private func send(to peer: Peer, action: CenterAction, deadline: Date, receipt: Receipt? = nil) -> Never {
     let remaining = deadline.timeIntervalSinceNow
     if remaining <= 0 { fail("request to \(peer.host) expired before it started") }
     let connection = NWConnection(host: NWEndpoint.Host(peer.host), port: port, using: .tcp)
@@ -126,21 +126,22 @@ private func send(to peer: Peer, action: UInt8, deadline: Date, receipt: Receipt
     connection.receive(minimumIncompleteLength: nonceBytes, maximumLength: nonceBytes) { data, _, _, _ in
         guard let challenge = data, challenge.count == nonceBytes else { fail("no challenge from \(peer.host)") }
         let nonce = withUnsafeBytes(of: UUID().uuid) { Data($0) }
-        let request = Data([action]) + encodedDeadline(deadline) + nonce
+        let request = Data([action.wireCode]) + encodedDeadline(deadline) + nonce
         let message = request + challenge
         connection.send(content: request + proof(for: message, key: SymmetricKey(data: peer.key)),
                         completion: .contentProcessed { error in
             if let error { fail("could not send to \(peer.host): \(error)") }
         })
         connection.receive(minimumIncompleteLength: replyBytes, maximumLength: replyBytes) { reply, _, _, _ in
-            guard let reply, reply.count == replyBytes, reply.first == 1,
+            guard let reply, reply.count == replyBytes, let code = reply.first,
+                  let result = CenterResult(rawValue: code), result == .completed || action.isMove,
                   HMAC<SHA256>.isValidAuthenticationCode(
-                      reply.dropFirst(), authenticating: message + Data([1]), using: SymmetricKey(data: peer.key))
+                      reply.dropFirst(), authenticating: message + Data([code]), using: SymmetricKey(data: peer.key))
             else { fail("\(peer.host) denied the request or sent an invalid reply") }
             if let receipt {
                 guard notExpired(deadline) else { fail("reply from \(peer.host) arrived too late") }
                 do {
-                    try Data(receipt.token.utf8).write(to: receipt.file, options: .atomic)
+                    try result.receipt(token: receipt.token).write(to: receipt.file, options: .atomic)
                 } catch {
                     fail("could not record the result: \(error.localizedDescription)")
                 }
@@ -167,7 +168,7 @@ do {
     if args.count == 6, args[0] == "request", let action = CenterAction(rawValue: args[1]),
                let direction = PeerDirection(rawValue: args[2]), let target = peer(direction),
                let expiry = TimeInterval(args[5]) {
-        send(to: target, action: action.wireCode,
+        send(to: target, action: action,
              deadline: Date(timeIntervalSince1970: expiry),
              receipt: (URL(fileURLWithPath: args[3]), args[4]))
     } else {

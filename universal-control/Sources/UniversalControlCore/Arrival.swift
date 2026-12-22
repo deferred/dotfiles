@@ -5,14 +5,27 @@ import Foundation
 public enum CenterAction: String, CaseIterable {
     case ping
     case send
-    case outward
+    case west
+    case east
 
     public var wireCode: UInt8 {
         switch self {
         case .ping: 0
         case .send: 1
-        case .outward: 2
+        case .west: 3
+        case .east: 4
         }
+    }
+
+    public var isMove: Bool { self == .west || self == .east }
+}
+
+public enum CenterResult: UInt8 {
+    case completed = 1
+    case edge = 2
+
+    public func receipt(token: String) -> Data {
+        Data((self == .edge ? "\(token):edge" : token).utf8)
     }
 }
 
@@ -127,12 +140,13 @@ public struct Arrival {
         self.now = now
     }
 
-    public func arrive(toward direction: PeerDirection? = nil, until deadline: Date? = nil) throws {
+    @discardableResult
+    public func arrive(toward direction: PeerDirection? = nil, until deadline: Date? = nil) throws -> CenterResult {
         try check(deadline)
         let focusDeadline = min(now().addingTimeInterval(2), deadline ?? .distantFuture)
         let target: Display?
         if let direction {
-            guard let neighbor = try neighbor(in: direction, until: focusDeadline) else { return }
+            guard let neighbor = try neighbor(in: direction, until: focusDeadline) else { return .edge }
             target = neighbor
         } else {
             target = nil
@@ -151,6 +165,7 @@ public struct Arrival {
         }
         try check(deadline)
         guard warp(center) else { throw ArrivalError.pointerCenterFailed }
+        return .completed
     }
 
     private func neighbor(in direction: PeerDirection, until deadline: Date) throws -> Display? {

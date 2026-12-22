@@ -43,7 +43,7 @@ enum MoveError: Error, LocalizedError {
 
 struct MoveController {
     typealias ArrivalHandler = (_ deadline: Date?) throws -> Void
-    typealias CenterRequest = (_ action: CenterAction, _ peer: Peer, _ deadline: Date) throws -> Void
+    typealias CenterRequest = (_ action: CenterAction, _ peer: Peer, _ deadline: Date) throws -> CenterResult
 
     private struct Display: Decodable {
         let id: Double
@@ -124,28 +124,30 @@ struct MoveController {
 
         let crossed = client([direction.rawValue])
         guard crossed.succeeded else { throw MoveError.handoffFailed("could not cross the paired edge") }
-        return try finishRemoteMove(to: peer)
-    }
 
-    private func finishRemoteMove(to peer: Peer, action: CenterAction = .send) throws -> String {
         let deadline = Date().addingTimeInterval(5)
         return try finishCrossing(
-            arrival: { try centerRequest(action, peer, deadline) },
+            arrival: { _ = try centerRequest(.send, peer, deadline) },
             keyboard: "focus-remote"
         )
     }
 
     private func moveFromRemote(_ direction: PeerDirection) throws -> String {
-        let peer = try loadPeer(direction)
-        if let peer, try loadPeer(direction.opposite) == nil {
-            return try finishRemoteMove(to: peer, action: .outward)
+        let peers = try PeerDirection.allCases.compactMap(loadPeer)
+        if peers.count == 1, let peer = peers.first {
+            let action: CenterAction = direction == .west ? .west : .east
+            let keyboard = client(["focus-remote"])
+            guard keyboard.succeeded else { throw MoveError.handoffFailed("could not focus the remote keyboard") }
+            switch try centerRequest(action, peer, Date().addingTimeInterval(5)) {
+            case .completed:
+                return keyboard.output
+            case .edge:
+                guard direction == peer.direction.opposite else { return "" }
+            }
         }
 
         let returned = client(["return-\(direction.rawValue)"])
-        if returned.status == 2 {
-            guard let peer else { return "" }
-            return try finishRemoteMove(to: peer)
-        }
+        if returned.status == 2, peers.count != 1 { return "" }
         guard returned.succeeded else { throw MoveError.handoffFailed("could not return toward the local domain") }
 
         let deadline = Date().addingTimeInterval(5)

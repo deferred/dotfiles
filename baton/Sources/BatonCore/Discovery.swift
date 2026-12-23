@@ -3,6 +3,10 @@ import Foundation
 
 enum Tool {
     static func run(_ name: String, _ arguments: [String], timeout: Double = 4) throws -> String {
+        try autoreleasepool { try execute(name, arguments, timeout: timeout) }
+    }
+
+    private static func execute(_ name: String, _ arguments: [String], timeout: Double) throws -> String {
         let command = ([name] + arguments).joined(separator: " ")
         let process = Process()
         process.executableURL = URL(filePath: name.hasPrefix("/") ? name : "/usr/bin/env")

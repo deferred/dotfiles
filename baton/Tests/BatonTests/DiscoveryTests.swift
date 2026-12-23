@@ -48,3 +48,13 @@ let desktop = direct + "\n - Display ID: 2\n - System UUID: \(target.uuid)"
     }
     #expect(failure?.description.contains("failed (exit 7): disconnected") == true)
 }
+
+@Test func toolsReleaseDescriptors() throws {
+    func descriptors() -> Int {
+        (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd").count) ?? -1
+    }
+    _ = try Tool.run("printf", ["warm"])
+    let start = descriptors()
+    for _ in 0..<100 { _ = try Tool.run("printf", ["x"]) }
+    #expect(descriptors() - start < 100)
+}

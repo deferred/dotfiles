@@ -73,7 +73,7 @@
   Restart the first agent with `launchctl kickstart gui/$(id -u)/local.baton`.
   Run five joystick round trips. Check `yabai -m query --displays | jq length` on each Mac after every switch.
   Expect two displays on the selected Mac and one on the other. Confirm windows stay reachable.
-- [ ] 4.2 After 4.1, check login without a monitor, wake, unplug/replug, closed lid, crash while disabled and `restore`.
+- [x] 4.2 After 4.1, check login without a monitor, wake, unplug/replug, closed lid, crash while disabled and `restore`.
   On each Mac compare `baton status` with `aspace list`. Expect safe recovery, no repeated errors and
   no unrelated changes. Record results without IDs in `openspec/changes/deploy-shared-monitor-watcher/tasks.md`.
   Repeat setup on a second model if available. Otherwise record that only the Dell has hardware evidence.
@@ -89,3 +89,20 @@ The logs did not confirm a disconnect while the other input was selected at wake
 
 After the cable test, the same watcher verified a disconnect and restore without a restart.
 It logged one error with no visible details. Both displays ended active with no pending recovery.
+
+With the lid closed, Baton refused to disable the external display. The macOS lid events confirm the timing.
+After the lid opened, both displays were active and Baton reported no pending recovery.
+
+After a forced crash while the other Mac was selected, launchd restarted Baton. The new watcher retained the disabled
+state, and only the built-in display was active. When the user switched back, the same watcher restored the desktop
+and cleared the recovery record. Both displays were active again.
+
+With the other Mac still selected, `baton restore` brought the external desktop back and cleared the recovery record.
+Ten seconds later, both displays were still active and the watcher remained stopped. Launchd reported exit code 0.
+
+At login without the Dell, Baton started once and logged one failed display scan. After reconnection, input reads
+resumed without a restart. Baton verified a disconnect and restore. Both displays were active with no pending recovery.
+
+Both controllers reported running. On the selected Mac, `aspace list` showed both displays and Baton reported no recovery.
+On the other Mac, `aspace list` showed only the built-in panel and Baton reported `Recovery: disabled`.
+Only the Dell has hardware evidence. No second monitor model was available for setup.

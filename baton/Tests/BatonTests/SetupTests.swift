@@ -2,6 +2,34 @@ import Foundation
 import Testing
 @testable import BatonCore
 
+private func twoMonitors(_ rig: Rig, serial: String = "B43") -> DisplayControl {
+    let other = Screen(id: 3, uuid: UUID(), builtin: false, active: true)
+    let row = direct.replacingOccurrences(of: "A42", with: serial).replacingOccurrences(of: "Acer", with: "LG")
+    let online = row + "\n - Display ID: 3\n - System UUID: \(other.uuid)"
+    var control = rig.control
+    control.discovery.run = { name, args in
+        let output = try rig.tool(name, args)
+        guard args.starts(with: ["display", "list"]) else { return output }
+        return (args.contains("all") ? row : online) + "\n" + output
+    }
+    control.discovery.screens = { [panel, other] + (rig.on ? [external] : []) }
+    return control
+}
+
+@Test func reportsRejectedMonitorBeforeLearning() throws {
+    let rig = Rig()
+    rig.inputs = ["17", "17", "18", "18", "17", "17"]
+    var messages: [String] = []
+    var answers = ["", "", "yes"]
+    let setup = Setup(control: twoMonitors(rig, serial: "0000"), prompt: { message in
+        #expect(messages.first?.contains("Skipping LG: missing or invalid serial") == true)
+        #expect(!message.contains("monitor number"))
+        return answers.removeFirst()
+    }, wait: {}, report: { messages.append($0) })
+    try setup.run()
+    #expect(try MonitorProfile.load(rig.store)?.target == target)
+}
+
 @Test(arguments: ["success", "unstable", "equal", "cancel", "timeout", "read", "restore", "decline"])
 func learnsOnlyAfterRecovery(scenario: String) throws {
     let rig = Rig()

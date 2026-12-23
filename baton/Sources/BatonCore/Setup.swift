@@ -62,6 +62,7 @@ package struct Setup {
     }
     var now: () -> ContinuousClock.Instant = { .now }
     var wait: () -> Void = { Thread.sleep(forTimeInterval: 1) }
+    var report: (String) -> Void = { print($0) }
 
     package static func start() throws {
         var setup = Setup()
@@ -96,11 +97,11 @@ package struct Setup {
 
     func run() throws {
         guard try control.store.recovery() == nil else { throw Failure("Run baton restore first") }
-        let choices = try control.discovery.candidates()
+        let choices = try control.discovery.candidates(report: report)
         guard let first = choices.first else { throw Failure("No external monitor with a unique serial and desktop") }
         var target = first.target
         if choices.count > 1 {
-            for (index, item) in choices.enumerated() { print("\(index + 1): \(item.name) (\(item.target.serial))") }
+            for (index, item) in choices.enumerated() { report("\(index + 1): \(item.name) (\(item.target.serial))") }
             guard let number = try Int(prompt("Choose a monitor number:")), (1...choices.count).contains(number) else {
                 throw Failure("Invalid selection")
             }

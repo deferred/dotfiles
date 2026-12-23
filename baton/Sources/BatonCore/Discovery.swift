@@ -101,6 +101,7 @@ struct Discovery {
 
     struct Row {
         var fields: [String: String] = [:]
+        var name: String { fields["Product name"] ?? "Display" }
         var serial: String { fields["AN Serial"] ?? "" }
         var uuid: UUID? { fields["System UUID"].flatMap(UUID.init(uuidString:)) }
         var id: UInt32? { fields["Display ID"].flatMap(UInt32.init) }
@@ -128,22 +129,43 @@ struct Discovery {
         return rows
     }
 
-    func unique(_ target: Identity, in rows: [Row]) -> Bool {
+    func mismatch(_ target: Identity, in rows: [Row]) -> String? {
+        guard target.valid else { return "missing or invalid serial, vendor, model or UUID" }
         let matches = rows.filter { $0.serial.lowercased() == target.serial.lowercased() }
-        return target.valid && matches.count == 1 && matches[0].matches(target)
+        guard !matches.isEmpty else { return "no matching serial" }
+        guard matches.count == 1 else { return "duplicate serial" }
+        return matches[0].matches(target) ? nil : "serial, vendor or model mismatch"
     }
 
-    func candidates() throws -> [(target: Identity, name: String)] {
+    func unique(_ target: Identity, in rows: [Row]) -> Bool {
+        mismatch(target, in: rows) == nil
+    }
+
+    func candidates(report: (String) -> Void = { _ in }) throws -> [(target: Identity, name: String)] {
         let direct = try list(all: true)
         let online = try list(all: false)
         let live = try screens()
+        for row in direct where !online.contains(where: { $0.serial.lowercased() == row.serial.lowercased() }) {
+            report("Skipping \(row.name): no matching desktop.")
+        }
         return online.compactMap { row in
-            guard let uuid = row.uuid, let id = row.id, let vendor = row.number("Vendor"), let model = row.number("Model"),
+            if live.contains(where: { $0.builtin && ($0.id == row.id || $0.uuid == row.uuid) }) { return nil }
+            guard let uuid = row.uuid, let id = row.id,
                   online.filter({ $0.uuid == uuid || $0.id == id }).count == 1,
-                  live.contains(where: { $0.id == id && $0.uuid == uuid && !$0.builtin }) else { return nil }
+                  live.contains(where: { $0.id == id && $0.uuid == uuid && !$0.builtin }) else {
+                report("Skipping \(row.name): no unique desktop match.")
+                return nil
+            }
+            guard let vendor = row.number("Vendor"), let model = row.number("Model") else {
+                report("Skipping \(row.name): missing vendor or model.")
+                return nil
+            }
             let target = Identity(vendor: vendor, model: model, serial: row.serial, uuid: uuid)
-            guard unique(target, in: direct), unique(target, in: online) else { return nil }
-            return (target, row.fields["Product name"] ?? "Display")
+            if let reason = mismatch(target, in: online) ?? mismatch(target, in: direct) {
+                report("Skipping \(row.name): \(reason).")
+                return nil
+            }
+            return (target, row.name)
         }
     }
 }

@@ -16,6 +16,34 @@ private func twoMonitors(_ rig: Rig, serial: String = "B43") -> DisplayControl {
     return control
 }
 
+@Test func selectsSecondMonitor() throws {
+    let rig = Rig()
+    rig.inputs = ["17", "17", "18", "18", "17", "17"]
+    var answers = ["2", "", "", "yes"]
+    var messages: [String] = []
+    let setup = Setup(control: twoMonitors(rig), prompt: { _ in answers.removeFirst() },
+                      wait: {}, report: { messages.append($0) })
+    try setup.run()
+    #expect(messages.prefix(2) == ["1: LG (B43)", "2: Acer (A42)"])
+    #expect(rig.writes == ["disable", "enable"])
+    #expect(try MonitorProfile.load(rig.store)?.target == target)
+}
+
+@Test(arguments: ["0", "3", "invalid", "cancel"])
+func rejectsInvalidSelection(answer: String) throws {
+    let rig = Rig()
+    let old = MonitorProfile(target: target, here: 1, away: 2)
+    try rig.store.save(old, "profile.json")
+    let setup = Setup(control: twoMonitors(rig), prompt: { message in
+        #expect(message.contains("monitor number"))
+        if answer == "cancel" { throw Failure("Setup cancelled") }
+        return answer
+    }, report: { _ in })
+    #expect(throws: Failure.self) { try setup.run() }
+    #expect(rig.writes.isEmpty)
+    #expect(try MonitorProfile.load(rig.store) == old)
+}
+
 @Test func reportsRejectedMonitorBeforeLearning() throws {
     let rig = Rig()
     rig.inputs = ["17", "17", "18", "18", "17", "17"]

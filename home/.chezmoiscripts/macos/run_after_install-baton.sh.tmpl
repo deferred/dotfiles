@@ -31,7 +31,7 @@ if [[ "$home" == "$HOME" ]] && /bin/launchctl print "$domain" >/dev/null 2>&1; t
 	if ! /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
 		/bin/launchctl bootstrap "$domain" "$plist"
 	elif $changed || ! cmp -s "$stage/digest" "$stamp"; then
-		/bin/launchctl bootout "$domain/$label"
+		/bin/launchctl bootout --wait "$domain/$label"
 		/bin/launchctl bootstrap "$domain" "$plist"
 	fi
 	mv -f "$stage/digest" "$stamp"

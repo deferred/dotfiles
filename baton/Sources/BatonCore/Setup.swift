@@ -6,9 +6,13 @@ struct MonitorProfile: Codable, Equatable {
     let here, away: UInt16
 
     static func load(_ store: Store) throws -> Self? {
-        guard let profile: Self = try store.load("profile.json") else { return nil }
-        guard profile.target.valid, profile.here != profile.away else { throw Failure("Run baton setup again") }
-        return profile
+        do {
+            guard let profile: Self = try store.load("profile.json"),
+                  profile.target.valid, profile.here != profile.away else { return nil }
+            return profile
+        } catch is DecodingError {
+            return nil
+        }
     }
 }
 

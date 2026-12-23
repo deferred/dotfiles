@@ -16,6 +16,34 @@ import Testing
     #expect(starts == 1)
 }
 
+@Test(arguments: ["malformed", "identity", "equal"])
+func invalidProfileNeedsSetup(scenario: String) throws {
+    let rig = Rig()
+    try rig.control.disable(target)
+    let invalid = Identity(vendor: 10, model: 20, serial: "unknown", uuid: UUID())
+    if scenario == "malformed" {
+        try Data("{".utf8).write(to: rig.store.root.appending(path: "profile.json"))
+    } else {
+        let profile = MonitorProfile(target: scenario == "identity" ? invalid : target,
+                                     here: 1, away: scenario == "equal" ? 1 : 2)
+        try rig.store.save(profile, "profile.json")
+    }
+    #expect(try rig.control.resume() == nil)
+    #expect(try rig.store.recovery() == nil)
+    #expect(try rig.control.resume() == nil)
+    #expect(rig.writes == ["disable", "enable"])
+}
+
+@Test func invalidProfileDoesNotHideFailedRecovery() throws {
+    let rig = Rig()
+    try rig.control.disable(target)
+    try rig.store.save(MonitorProfile(target: target, here: 1, away: 1), "profile.json")
+    rig.connected = false
+    #expect(throws: Failure.self) { try rig.control.resume() }
+    #expect(try rig.store.recovery()?.state == .disabled)
+    #expect(rig.writes == ["disable"])
+}
+
 @Test func oneWriter() throws {
     let rig = Rig()
     try withExtendedLifetime(WriterLock(rig.store)) { () throws -> Void in

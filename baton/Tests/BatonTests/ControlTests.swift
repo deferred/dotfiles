@@ -57,6 +57,15 @@ final class Rig {
     #expect(rig.writes == ["disable", "enable"])
 }
 
+@Test func lidClosesBeforeDisable() throws {
+    let rig = Rig()
+    var control = rig.control
+    control.lidOpen = { (try? rig.store.recovery()) == nil }
+    #expect(throws: Failure.self) { try control.disable(target) }
+    #expect(try rig.store.recovery() == nil)
+    #expect(rig.writes.isEmpty)
+}
+
 @Test func unsafeChanges() throws {
     let rig = Rig()
     for state: Bool? in [false, nil, true] {

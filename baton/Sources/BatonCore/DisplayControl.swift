@@ -62,18 +62,29 @@ struct DisplayControl {
         return try !discovery.screens().contains { $0.uuid == target.uuid }
     }
 
-    func disable(_ target: Identity, current: () -> Bool = { true }) throws {
+    func checkDisable(_ target: Identity, current: () -> Bool) throws {
         guard try store.recovery() == nil else { throw Failure("Recovery already pending") }
         guard try online(target) else { throw Failure("Cannot verify display. Run baton setup.") }
-        try store.save(Recovery(target: target, state: .pending), "recovery.json")
+        try checkPanels(target, current: current)
+    }
+
+    private func checkPanels(_ target: Identity, current: () -> Bool) throws {
         let screens = try discovery.screens()
-        guard screens.contains(where: { $0.builtin && $0.active }), lidOpen() == true,
-              screens.contains(where: { $0.uuid == target.uuid && !$0.builtin && $0.active }), current() else {
-            try clearIfOnline(target)
-            throw Failure("Need an open lid, active panels and a current reading")
+        guard lidOpen() == true else { throw Failure("Cannot confirm an open lid") }
+        guard screens.contains(where: { $0.builtin && $0.active }) else { throw Failure("No active built-in display") }
+        guard screens.contains(where: { $0.uuid == target.uuid && !$0.builtin && $0.active }) else {
+            throw Failure("External display is not active")
         }
-        do { _ = try discovery.run("aspace", ["disable", target.uuid.uuidString]) }
-        catch { try clearIfOnline(target); throw error }
+        guard current() else { throw Failure("Stale input reading") }
+    }
+
+    func disable(_ target: Identity, current: () -> Bool = { true }) throws {
+        try checkDisable(target, current: current)
+        try store.save(Recovery(target: target, state: .pending), "recovery.json")
+        do {
+            try checkPanels(target, current: current)
+            _ = try discovery.run("aspace", ["disable", target.uuid.uuidString])
+        } catch { try clearIfOnline(target); throw error }
         guard try offline(target) else {
             try clearIfOnline(target)
             throw Failure("Disable unverified. Check baton status.")

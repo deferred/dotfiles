@@ -31,6 +31,27 @@ func switches(pair: [UInt16]) {
     #expect(rig.writes.count == 2)
 }
 
+@Test(arguments: ["closed", "unknown", "inactive"])
+func unsafePreviewHolds(scenario: String) throws {
+    let rig = Rig()
+    rig.inputs = ["2", "2"]
+    if scenario == "closed" { rig.open = false }
+    if scenario == "unknown" { rig.open = nil }
+    var control = rig.control
+    if scenario == "inactive" {
+        control.discovery.screens = { [Screen(id: 1, uuid: panel.uuid, builtin: true, active: false), external] }
+    }
+    var messages: [String] = []
+    var preview = Watcher(profile: MonitorProfile(target: target, here: 1, away: 2), apply: false,
+                          control: control, report: { messages.append($0) })
+    preview.poll(); preview.poll()
+    let decision = try #require(messages.last)
+    #expect(decision.contains("input=2 decision=hold"))
+    #expect(decision.contains(scenario == "inactive" ? "built-in" : "lid"))
+    #expect(rig.writes.isEmpty)
+    #expect(!FileManager.default.fileExists(atPath: rig.store.root.path))
+}
+
 @Test func freshSamples() {
     let rig = Rig()
     var time = ContinuousClock.now

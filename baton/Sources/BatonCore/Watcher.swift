@@ -78,6 +78,14 @@ package struct Watcher {
             let change = confirmed && (online == (input == profile.away))
             let action = online ? "disable" : "enable"
             if !apply {
+                if change && online {
+                    do { try control.checkDisable(target, current: current) }
+                    catch {
+                        previous = nil
+                        report("input=\(input) decision=hold reason=\(error)")
+                        return
+                    }
+                }
                 report("input=\(input) decision=\(change ? "would-" + action : "hold")")
             } else if change {
                 acting = true

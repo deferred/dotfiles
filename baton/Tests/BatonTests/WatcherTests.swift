@@ -2,6 +2,18 @@ import Foundation
 import Testing
 @testable import BatonCore
 
+@Test func interruptedReads() {
+    let rig = Rig()
+    var watcher = Watcher(profile: MonitorProfile(target: target, here: 1, away: 2), apply: true, control: rig.control)
+    watcher.poll()
+    watcher.poll()
+    #expect(watcher.lastIssue == "read failed")
+    rig.inputs = ["2"]
+    watcher.poll()
+    #expect(watcher.lastIssue == nil)
+    #expect(rig.writes.isEmpty)
+}
+
 @Test(arguments: [[6939, 6927], [3855, 3867], [17, 18]])
 func switches(pair: [UInt16]) {
     let rig = Rig()

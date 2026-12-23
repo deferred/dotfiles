@@ -42,5 +42,9 @@ let desktop = direct + "\n - Display ID: 2\n - System UUID: \(target.uuid)"
 @Test func boundedTools() throws {
     #expect(try Tool.run("printf", ["%s", "a b;$"]) == "a b;$")
     #expect(throws: Failure.self) { try Tool.run("sleep", ["2"], timeout: 0.05) }
-    #expect(throws: Failure.self) { try Tool.run("false", []) }
+    #expect(try Tool.run("sh", ["-c", "printf warning >&2; printf 17"]) == "17")
+    let failure = #expect(throws: Failure.self) {
+        try Tool.run("sh", ["-c", "printf '%s' \"$0\" >&2; exit 7", "disconnected"])
+    }
+    #expect(failure?.description.contains("failed (exit 7): disconnected") == true)
 }

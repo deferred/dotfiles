@@ -68,7 +68,7 @@
 
 ## 4. Verify on hardware
 
-- [ ] 4.1 After 3.2, with user consent stop the old scripts and restore both desktops. Run `chezmoi apply` on both Macs.
+- [x] 4.1 After 3.2, with user consent stop the old scripts and restore both desktops. Run `chezmoi apply` on both Macs.
   Run `baton setup` on one Mac at a time with the other watcher stopped. Use `restore` between setups.
   Restart the first agent with `launchctl kickstart gui/$(id -u)/local.baton`.
   Run five joystick round trips. Check `yabai -m query --displays | jq length` on each Mac after every switch.
@@ -77,3 +77,15 @@
   On each Mac compare `baton status` with `aspace list`. Expect safe recovery, no repeated errors and
   no unrelated changes. Record results without IDs in `openspec/changes/deploy-shared-monitor-watcher/tasks.md`.
   Repeat setup on a second model if available. Otherwise record that only the Dell has hardware evidence.
+
+### Hardware results
+
+On 2026-12-22, the user completed five Dell joystick round trips and confirmed windows stayed reachable on both Macs.
+The first Mac logged five verified disconnects and five restores, with no errors. It ended with two displays and no pending recovery.
+
+On 2026-12-23, both Macs reported two displays until the user restarted Baton. The cause remains unknown.
+After a second sleep test, the first Mac resumed polling and verified both changes on the next joystick round trip.
+The logs did not confirm a disconnect while the other input was selected at wake.
+
+After the cable test, the same watcher verified a disconnect and restore without a restart.
+It logged one error with no visible details. Both displays ended active with no pending recovery.

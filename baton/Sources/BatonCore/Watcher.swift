@@ -20,10 +20,14 @@ package struct Watcher {
     var retry: ContinuousClock.Instant?
     var absent = false
     var lastIssue: String?
+    var readInterrupted = false
 
     mutating func issue(_ text: String) {
         if !apply { report(text) }
-        else if text != lastIssue { logger.error("\(text)") }
+        else if text != lastIssue {
+            let id = profile.target.logID
+            logger.error("\(text, privacy: .public) [\(id, privacy: .public)]")
+        }
         lastIssue = text
     }
 
@@ -49,6 +53,7 @@ package struct Watcher {
                     absent = true
                     retry = now() + .seconds(30)
                     previous = nil
+                    readInterrupted = true
                     issue("Monitor missing or unverified. Check the cable or run baton setup.")
                     return
                 }
@@ -59,6 +64,11 @@ package struct Watcher {
             guard current() else { previous = nil; return }
             let input = try control.discovery.input(target)
             guard current() else { previous = nil; return }
+            if readInterrupted {
+                if apply { logger.notice("Input reads resumed [\(target.logID, privacy: .public)]") }
+                readInterrupted = false
+                lastIssue = nil
+            }
             let time = now()
             if let last, time - last > .seconds(5) { previous = nil }
             last = time
@@ -74,12 +84,13 @@ package struct Watcher {
                 previous = nil
                 if online { try control.disable(target, current: current) }
                 else { try control.restore(current: current) }
-                logger.notice("Verified desktop change: \(action, privacy: .public)")
+                logger.notice("Verified desktop change: \(action, privacy: .public) [\(target.logID, privacy: .public)]")
             }
             if acting { lastIssue = nil }
         } catch {
             previous = nil
             if acting { retry = now() + .seconds(30) }
+            else { readInterrupted = true }
             issue("\(error)")
         }
     }
@@ -94,14 +105,17 @@ package struct Watcher {
             if apply { logger.notice("Run baton setup") } else { print("Run baton setup") }
             return
         }
-        if apply { logger.notice("Monitoring started") }
+        let id = profile.target.logID
+        if apply { logger.notice("Monitoring started [\(id, privacy: .public)]") }
         let events = displayEvents
         let center = NSWorkspace.shared.notificationCenter
         let sleep = center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: nil) { _ in
             events.change(sleeping: true)
+            if apply { logger.notice("Sleep: pausing monitoring [\(id, privacy: .public)]") }
         }
         let wake = center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: nil) { _ in
             events.change(sleeping: false)
+            if apply { logger.notice("Wake: checking monitor [\(id, privacy: .public)]") }
         }
         defer { center.removeObserver(sleep); center.removeObserver(wake) }
         guard CGDisplayRegisterReconfigurationCallback(reconfigured, nil) == .success else {
@@ -123,8 +137,10 @@ package struct Watcher {
         while worker.wait(timeout: .now()) == .timedOut { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1)) }
         if apply {
             // exit cleanly so launchd respects a stop even if the cable is missing
-            do { try control.restore() } catch { logger.error("Recovery pending: \(String(describing: error))") }
-            logger.notice("Monitoring stopped")
+            do { try control.restore() } catch {
+                logger.error("Recovery pending: \(String(describing: error), privacy: .public) [\(id, privacy: .public)]")
+            }
+            logger.notice("Monitoring stopped [\(id, privacy: .public)]")
         }
     }
 }

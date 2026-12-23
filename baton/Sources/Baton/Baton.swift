@@ -33,7 +33,8 @@ struct Apply: ParsableCommand {
     func run() throws {
         do { try Watcher.start(apply: true) }
         catch {
-            Logger(subsystem: "local.baton", category: "startup").error("\(String(describing: error))")
+            Logger(subsystem: "local.baton", category: "startup")
+                .error("Startup failed: \(String(describing: error), privacy: .public)")
             throw error
         }
     }

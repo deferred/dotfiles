@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+{{ includeTemplate "task-script.sh" | trimSuffix "\n" }}
+task_script 'Updating skills' quiet "$@"
+
+if ! command -v npx >/dev/null 2>&1 || ! command -v openspec >/dev/null 2>&1; then
+	for brew_path in /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew /usr/local/bin/brew; do
+		if [ -x "$brew_path" ]; then
+			eval "$("$brew_path" shellenv)"
+			break
+		fi
+	done
+fi
+
+# keep the project that init creates outside the user's working tree
+project="${XDG_CACHE_HOME:-$HOME/.cache}/chezmoi/openspec-skills"
+mkdir -p "$project"
+OPENSPEC_TELEMETRY=0 openspec init "$project" --scope global --tools agents --no-animation
+
+# openspec also writes to the global lockfile, so update only these skills with npx
+skills=()
+add_skill() {
+	local skill=$1 source=$2
+	if [ ! -d "$HOME/.agents/skills/$skill" ]; then
+		npx --yes skills add "$source" --skill "$skill" -g -y
+	fi
+	skills+=("$skill")
+}
+
+add_skill gh-stack github/gh-stack
+add_skill skill-creator anthropics/claude-plugins-official
+npx --yes skills update -g -y "${skills[@]}"

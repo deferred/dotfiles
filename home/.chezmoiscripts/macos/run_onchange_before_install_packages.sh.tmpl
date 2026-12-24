@@ -9,7 +9,8 @@ task_script 'Installing macOS packages' live "$@"
 BREWFILE=$(
 	cat <<'EOF'
 brew "asmvik/formulae/skhd"
-brew "asmvik/formulae/yabai"
+# use HEAD until a release includes the Tahoe addSpace fix (dd845723)
+brew "asmvik/formulae/yabai", args: ["HEAD"]
 brew "null-dev/firefox-profile-switcher/firefox-profile-switcher-connector"
 brew "teamookla/speedtest/speedtest"
 

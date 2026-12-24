@@ -126,23 +126,19 @@ Context 'and it is register-rules'
 failing_register() { stub_step register-rules 1; }
 Before 'failing_register'
 
-It 'still applies the rules'
+It 'does not move windows using stale indexes'
 When run reconcile
 The status should be failure
-The output should include 'ran-apply-app-spaces'
-The stderr should include 'register-rules.sh failed, continuing'
+The output should not include 'ran-apply-app-spaces'
+The stderr should include 'register-rules.sh failed, skipping window moves'
 End
 End
 
-Context 'and every step fails'
-all_failing() {
-	stub_step setup-spaces 1
-	stub_step register-rules 1
-	stub_step apply-app-spaces 1
-}
-Before 'all_failing'
+Context 'and it is apply-app-spaces'
+failing_apply() { stub_step apply-app-spaces 1; }
+Before 'failing_apply'
 
-It 'reports failure but runs everything'
+It 'reports the window placement failure'
 When run reconcile
 The status should be failure
 The output should include 'ran-setup-spaces'

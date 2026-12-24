@@ -127,6 +127,10 @@ setup_process() {
 	# a yabai that rejects one rule near the top of the list
 	cat >"$WORK_DIR/yabai" <<'STUB'
 #!/usr/bin/env bash
+if [ "${3:-}" = "--spaces" ]; then
+	jq -n --arg missing "${MISSING_LABEL:-}" '["web","code","productivity","misc1","misc2","messaging","mail","music"] | to_entries | map(select(.value != $missing) | {index:(.key+1),display:1,label:.value})'
+	exit 0
+fi
 if [ "${2:-}" = "rule" ] && [ "${3:-}" = "--list" ]; then
 	echo '[{"app":"^Slack$","space":6}]'
 	exit 0
@@ -140,6 +144,7 @@ STUB
 	chmod +x "$WORK_DIR/yabai"
 
 	COMMANDS_FILE="$WORK_DIR/commands"
+	: >"$COMMANDS_FILE"
 	export COMMANDS_FILE
 	PATH="$WORK_DIR:$PATH"
 }
@@ -149,6 +154,19 @@ AfterEach 'cleanup_process'
 
 process_commands() { cat "$COMMANDS_FILE"; }
 register_rules_script() { "$WORK_DIR/register-rules.sh"; }
+
+Context 'when messaging is missing'
+missing_target() { export MISSING_LABEL=messaging; }
+Before 'missing_target'
+
+It 'preserves existing rules before any removal'
+When run register_rules_script
+The status should be failure
+The stdout should be present
+The stderr should include "missing rule target 'messaging'"
+The result of function process_commands should equal ''
+End
+End
 
 # The whole point of re-registering is to rebuild every label mapping. One
 # transient failure used to abort the script and skip every later rule,

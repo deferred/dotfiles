@@ -6,11 +6,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/bootstrap.sh"
 # The first five labels live on the lower display index, the rest on the next.
 SPACES_ON_FIRST_DISPLAY=5
 
-# Every phase reads the table once, then logs only what it changes. The final
-# layout is logged at the end, so silence means the layout was already right.
-CHANGES=0
-changed() { CHANGES=$((CHANGES + 1)); }
-
 # Add Mission Control spaces with `yabai -m space --create` until every
 # label has a space. yabai can exit 0 without adding one, so query again
 # after each call and stop if the space count did not rise.
@@ -27,10 +22,9 @@ create_missing_spaces() {
 		read_spaces || return 1
 		count="$(space_count)"
 		if [ "$count" -le "$before" ]; then
-			log_error "space --create did not add a space"
+			log_error "space --create did not add a space ($count/$total); check the yabai scripting addition"
 			return 1
 		fi
-		changed
 	done
 }
 
@@ -49,7 +43,6 @@ label_spaces() {
 
 		log_info "labeling space $index as $label"
 		yabai_soft -m space "$index" --label "$label"
-		changed
 		read_spaces || return 1
 	done
 }
@@ -90,7 +83,6 @@ distribute_spaces() {
 
 		log_info "moving space '$label' from display $current to $target"
 		yabai_soft -m space "$label" --display "$target"
-		changed
 	done
 }
 
@@ -112,7 +104,6 @@ reorder_spaces() {
 
 		log_info "moving space '$label' from index $current to $target"
 		yabai_soft -m space "$label" --move "$target"
-		changed
 		# a move renumbers every space after it
 		read_spaces || return 1
 	done
@@ -124,7 +115,11 @@ crosses_displays() {
 	local label="$1" from to
 	from="$(display_of_index "$2")"
 	to="$(display_of_index "$3")"
-	if [ -z "$to" ] || [ "$from" = "$to" ]; then
+	if [ -z "$to" ]; then
+		log_warn "skipping '$label': index $3 does not exist"
+		return 0
+	fi
+	if [ "$from" = "$to" ]; then
 		return 1
 	fi
 
@@ -142,7 +137,6 @@ destroy_excess_spaces() {
 
 		log_info "destroying unmanaged space $index"
 		yabai_soft -m space --destroy "$index"
-		changed
 	done <<<"$(reverse_table)"
 }
 
@@ -160,33 +154,43 @@ log_layout() {
 }
 
 run_pass() {
-	local step status=0
-	for step in create_missing_spaces label_spaces \
-		distribute_spaces reorder_spaces destroy_excess_spaces; do
-		"$step" || status=1
-	done
-	return "$status"
+	create_missing_spaces || return 1
+	label_spaces || return 1
+	distribute_spaces || return 1
+	reorder_spaces || return 1
+	destroy_excess_spaces
 }
 
-# Repeat while the layout keeps changing. macOS shifts indexes underneath us
-# during a display change, so one pass is not always enough.
-setup_spaces() {
-	local pass status=0 passes="${SETUP_PASSES:-3}"
-	for ((pass = 1; pass <= passes; pass++)); do
-		CHANGES=0
-		status=0
-		run_pass || status=1
+# a successful command can be a no-op, so compare actual layouts between passes
+layout_matches() {
+	local i label target
+	[ "$(space_count)" -eq "${#YABAI_SPACE_LABELS[@]}" ] || return 1
+	for i in "${!YABAI_SPACE_LABELS[@]}"; do
+		label="${YABAI_SPACE_LABELS[$i]}"
+		target="$FIRST_DISPLAY"
+		[ "$i" -lt "$SPACES_ON_FIRST_DISPLAY" ] || target="$SECOND_DISPLAY"
+		[ "$(index_of "$label")" = "$((i + 1))" ] || return 1
+		[ "$(display_of_label "$label")" = "$target" ] || return 1
+	done
+}
 
-		[ "$CHANGES" -gt 0 ] || break
-		if [ "$pass" -lt "$passes" ]; then
-			log_info "pass $pass changed $CHANGES things, repeating"
-		else
-			log_warn "layout still changing after $passes passes, giving up"
+setup_spaces() {
+	local pass before passes="${SETUP_PASSES:-3}"
+	read_spaces || return 1
+	for ((pass = 1; pass <= passes; pass++)); do
+		before="$TABLE"
+		run_pass || break
+		read_spaces || break
+		if layout_matches; then
+			log_layout
+			return 0
 		fi
+		[ "$TABLE" != "$before" ] || break
 	done
 
 	log_layout
-	return "$status"
+	log_error "space layout does not match the configured order or displays"
+	return 1
 }
 
 # let the spec suite source this file without running it

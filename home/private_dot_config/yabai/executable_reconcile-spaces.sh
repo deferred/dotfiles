@@ -57,8 +57,7 @@ wait_for_stable_layout() {
 	log_warn "layout still changing, reconciling anyway"
 }
 
-# Run every step even if an earlier one fails. Re-applying the rules matters
-# most, and it used to be skipped whenever space setup hit a transient error.
+# a setup error can leave valid labels, but old rules can point to stale indexes
 reconcile_once() {
 	local status=0
 
@@ -67,8 +66,8 @@ reconcile_once() {
 		log_error "setup-spaces.sh failed, continuing"
 	}
 	"$yabai_dir/register-rules.sh" || {
-		status=1
-		log_error "register-rules.sh failed, continuing"
+		log_error "register-rules.sh failed, skipping window moves"
+		return 1
 	}
 	"$yabai_dir/apply-app-spaces.sh" || {
 		status=1

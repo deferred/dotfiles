@@ -408,9 +408,7 @@ The result of function commands should equal ''
 End
 End
 
-Context 'when the layout keeps looking wrong'
-# The fixture never changes, so every pass finds the same work to do. The
-# cap is what stops a storm of display events from looping forever.
+Context 'when moves leave the layout unchanged'
 never_settles() {
 	SPACES_JSON='[
 				{"index":1,"label":"code","display":1},
@@ -420,30 +418,41 @@ never_settles() {
 }
 Before 'never_settles'
 
-It 'stops after three passes'
-When call setup_spaces
-The status should be success
-The stdout should include 'pass 1 changed'
-The stdout should include 'pass 2 changed'
-The stdout should not include 'pass 3 changed'
-The stderr should include 'layout still changing after 3 passes, giving up'
-End
-End
-
-Context 'when a step fails'
-# A failure must not hide the rest of the work, and it must be reported so
-# reconcile-spaces.sh can log it.
-no_room_to_label() {
-	SPACES_JSON='[{"index":1,"label":"web","display":1}]'
-	YABAI_SPACE_LABELS=(web messaging)
-}
-Before 'no_room_to_label'
-
-It 'reports failure but still logs the layout'
+It 'reports a silent no-op without repeating the moves'
 When call setup_spaces
 The status should be failure
 The stdout should include 'final layout:'
-The stderr should include 'no unmanaged space available'
+The stderr should include 'space layout does not match'
+The lines of result of function commands should equal 2
+End
+
+Context 'when yabai rejects the moves'
+reject_moves() { YABAI_MUTATION_STATUS=1; }
+Before 'reject_moves'
+
+It 'does not count the rejected moves as progress'
+When call setup_spaces
+The status should be failure
+The stdout should include 'final layout:'
+The stderr should include '[WARN]'
+The lines of result of function commands should equal 2
+End
+End
+End
+
+Context 'when creation fails after a display disconnects'
+no_room_to_label() {
+	SPACES_JSON='[{"index":1,"label":"mail","display":1},{"index":2,"label":"music","display":1}]'
+	YABAI_SPACE_LABELS=(messaging mail music)
+}
+Before 'no_room_to_label'
+
+It 'stops before moving mail or music and logs the layout'
+When call setup_spaces
+The status should be failure
+The stdout should include 'final layout:'
+The stderr should include 'check the yabai scripting addition'
+The result of function commands should equal '-m space --create'
 End
 End
 End

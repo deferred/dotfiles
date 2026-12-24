@@ -45,7 +45,8 @@ yabai -m config --space misc2 layout bsp
 ###############################################################
 
 # register rules
-~/.config/yabai/register-rules.sh
+rules_ready=false
+~/.config/yabai/register-rules.sh && rules_ready=true
 
 ###############################################################
 #                          SIGNALS                          #
@@ -109,4 +110,6 @@ yabai -m signal --add \
             yabai -m window --focus "$target"'
 
 # move existing windows to their designated spaces, because rules only apply to new windows
-~/.config/yabai/apply-app-spaces.sh
+if "$rules_ready"; then
+    ~/.config/yabai/apply-app-spaces.sh
+fi

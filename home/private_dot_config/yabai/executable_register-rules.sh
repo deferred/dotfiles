@@ -62,6 +62,13 @@ register_rules() {
 ${__SOURCED__:+return}
 
 log_info "running register-rules"
-remove_all_rules || log_error "could not remove existing rules, continuing"
+read_spaces
+for label in web code productivity messaging mail music; do
+	if [ -z "$(index_of "$label")" ]; then
+		log_error "missing rule target '$label'; keeping existing rules"
+		exit 1
+	fi
+done
+remove_all_rules
 register_rules
 log_info "done"

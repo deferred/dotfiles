@@ -4,6 +4,10 @@ gui:
 git:
   autoFetch: false
 
+update:
+  method: never
+  days: 0
+
 keybinding:
   commits:
     moveDownCommit: '<ctrl+n>'

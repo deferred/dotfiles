@@ -55,7 +55,7 @@ rules_ready=false
 # Reconcile spaces after a display change. The script waits for macOS to finish
 # restoring spaces and serialises itself, queueing a rerun for events that
 # arrive while it is busy.
-reconcile_action="~/.config/yabai/reconcile-spaces.sh"
+reconcile_action="$HOME/.config/yabai/reconcile-spaces.sh"
 
 yabai -m signal --add \
     event=display_added \

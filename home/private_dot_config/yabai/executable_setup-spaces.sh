@@ -89,14 +89,19 @@ distribute_spaces() {
 reorder_spaces() {
 	read_spaces || return 1
 
-	local i label target current
+	local i label target current position
 	for i in "${!YABAI_SPACE_LABELS[@]}"; do
-		target=$((i + 1))
+		position=$((i + 1))
 		label="${YABAI_SPACE_LABELS[$i]}"
 
 		current="$(index_of "$label")"
 		if [ -z "$current" ]; then
 			log_warn "space '$label' not found, skipping"
+			continue
+		fi
+		target="$(index_at_position "$position")"
+		if [ -z "$target" ]; then
+			log_warn "skipping '$label': position $position does not exist"
 			continue
 		fi
 		[ "$current" != "$target" ] || continue
@@ -163,13 +168,15 @@ run_pass() {
 
 # a successful command can be a no-op, so compare actual layouts between passes
 layout_matches() {
-	local i label target
+	local i label target expected
 	[ "$(space_count)" -eq "${#YABAI_SPACE_LABELS[@]}" ] || return 1
 	for i in "${!YABAI_SPACE_LABELS[@]}"; do
 		label="${YABAI_SPACE_LABELS[$i]}"
 		target="$FIRST_DISPLAY"
 		[ "$i" -lt "$SPACES_ON_FIRST_DISPLAY" ] || target="$SECOND_DISPLAY"
-		[ "$(index_of "$label")" = "$((i + 1))" ] || return 1
+		expected="$(index_at_position "$((i + 1))")"
+		[ -n "$expected" ] || return 1
+		[ "$(index_of "$label")" = "$expected" ] || return 1
 		[ "$(display_of_label "$label")" = "$target" ] || return 1
 	done
 }

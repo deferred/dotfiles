@@ -187,5 +187,25 @@ The stdout should equal ''
 The stderr should be present
 End
 End
+
+Context 'when a native full-screen space is present'
+yabai() {
+	echo '[
+			{"index":1,"label":"web","display":1,"is-native-fullscreen":false},
+			{"index":2,"label":"code","display":1,"is-native-fullscreen":false},
+			{"index":6,"label":"","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"messaging","display":2,"is-native-fullscreen":false}
+		]'
+}
+
+It 'omits native full-screen spaces but preserves actual indexes'
+When call spaces_table
+The status should be success
+The lines of output should equal 3
+The line 1 of output should equal "1${TAB}1${TAB}web"
+The line 2 of output should equal "2${TAB}1${TAB}code"
+The line 3 of output should equal "7${TAB}2${TAB}messaging"
+End
+End
 End
 End

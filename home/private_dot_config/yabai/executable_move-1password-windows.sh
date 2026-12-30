@@ -8,6 +8,7 @@ TARGET_SPACE="productivity"
 
 # Main windows only: popups are non-resizable, and a floating window was put
 # where it is on purpose. Given window ids, keep only those that also match.
+# native full-screen windows stay in their macOS-managed space
 eligible_window_ids() {
 	local wanted='[]'
 	[ "$#" -eq 0 ] || wanted="$(printf '%s\n' "$@" | jq -s 'map(tonumber)')"
@@ -15,7 +16,7 @@ eligible_window_ids() {
 	yabai_json -m query --windows |
 		jq -r --arg app "$APP_NAME" --argjson wanted "$wanted" '
 			.[]
-			| select(.app == $app and ."can-resize" and (."is-floating" | not))
+			| select(.app == $app and ."can-resize" and (."is-floating" | not) and (."is-native-fullscreen" | not))
 			| select($wanted == [] or (.id as $id | $wanted | index($id)))
 			| .id
 		'

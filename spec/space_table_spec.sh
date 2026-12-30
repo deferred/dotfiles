@@ -46,6 +46,31 @@ The variable TABLE should equal ''
 The stderr should be present
 End
 End
+
+Describe 'logical positions'
+full_screen_gap() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":6,"label":"","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"messaging","display":2},
+			{"index":8,"label":"mail","display":2},
+			{"index":10,"label":"misc3","display":2}
+		]'
+	read_spaces
+}
+Before 'full_screen_gap'
+
+It 'maps a logical position to its actual yabai index'
+When call index_at_position 4
+The output should equal '8'
+End
+
+It 'returns an empty result for a missing position'
+When call index_at_position 7
+The output should equal ''
+End
+End
 End
 
 Describe 'the lookups'

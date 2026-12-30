@@ -52,6 +52,47 @@ yabai() {
 	return "$status"
 }
 
+stateful_yabai() {
+	if [ "${2:-}" = "query" ]; then
+		case "$3" in
+		--spaces) echo "$SPACES_JSON" ;;
+		--displays) echo "$DISPLAYS_JSON" ;;
+		esac
+		return 0
+	fi
+
+	(
+		IFS=' '
+		echo "$*"
+	) >>"$COMMANDS_FILE"
+
+	if [ "${2:-}" = "space" ] && [ "${4:-}" = "--label" ]; then
+		SPACES_JSON="$(jq --argjson index "$3" --arg label "$5" '
+			map(
+				if .index == $index then .label = $label
+				elif .label == $label then .label = ""
+				else .
+				end
+			)
+		' <<<"$SPACES_JSON")"
+	elif [ "${2:-}" = "space" ] && [ "${4:-}" = "--move" ]; then
+		SPACES_JSON="$(jq --arg label "$3" --argjson target "$5" '
+			(map(select(.label == $label))[0].label) as $moving
+			| (map(select(.index == $target))[0].label) as $target_label
+			| map(
+				if .label == $label then .label = $target_label
+				elif .index == $target then .label = $moving
+				else .
+				end
+			)
+		' <<<"$SPACES_JSON")"
+	fi
+}
+
+stateful_messaging_location() {
+	jq -r '.[] | select(.label == "messaging") | [.index, (."is-native-fullscreen" // false)] | @tsv' <<<"$SPACES_JSON"
+}
+
 Describe 'create_missing_spaces'
 Context 'when spaces are missing'
 too_few_spaces() {
@@ -92,6 +133,31 @@ The status should be success
 The result of function commands should equal ''
 End
 End
+
+Context 'when a native full-screen space occupies an index'
+native_fullscreen_and_missing_desktop() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"messaging","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"mail","display":2},
+			{"index":8,"label":"music","display":2},
+			{"index":9,"label":"misc3","display":2}
+		]'
+	YABAI_CREATE_ADDS_SPACE=1
+}
+Before 'native_fullscreen_and_missing_desktop'
+
+It 'creates the missing regular space instead of counting full screen'
+When call create_missing_spaces
+The status should be success
+The output should include 'creating space 9 of 9'
+The result of function commands should equal '-m space --create'
+End
+End
 End
 
 Describe 'label_spaces'
@@ -117,6 +183,57 @@ When call label_spaces
 The status should be success
 The output should include 'labeling space 6 as messaging'
 The result of function commands should include '-m space 6 --label messaging'
+End
+End
+
+Context 'when a full-screen space owns a configured label'
+recover_fullscreen_label() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"messaging","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"mail","display":2},
+			{"index":8,"label":"music","display":2},
+			{"index":9,"label":"misc3","display":2},
+			{"index":10,"label":"","display":2}
+		]'
+}
+Before 'recover_fullscreen_label'
+
+It 'assigns the label to a regular space'
+When call label_spaces
+The status should be success
+The output should include 'labeling space 10 as messaging'
+The result of function commands should include '-m space 10 --label messaging'
+End
+End
+
+Context 'when label recovery updates the live layout'
+stateful_recover_fullscreen_label() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"messaging","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"mail","display":2},
+			{"index":8,"label":"music","display":2},
+			{"index":9,"label":"misc3","display":2},
+			{"index":10,"label":"","display":2}
+		]'
+}
+Before 'stateful_recover_fullscreen_label'
+use_stateful_yabai() { yabai() { stateful_yabai "$@"; }; }
+Before 'use_stateful_yabai'
+
+It 'moves the label off the full-screen space'
+When call label_spaces
+The status should be success
+The result of function stateful_messaging_location should equal '10	false'
 End
 End
 
@@ -277,6 +394,58 @@ The result of function commands should equal ''
 End
 End
 
+Context 'when a native full-screen space creates an index gap'
+setup_fullscreen_gap() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"mail","display":2},
+			{"index":8,"label":"messaging","display":2},
+			{"index":9,"label":"music","display":2},
+			{"index":10,"label":"misc3","display":2}
+		]'
+}
+Before 'setup_fullscreen_gap'
+
+It 'moves a regular space to its logical position'
+When call reorder_spaces
+The status should be success
+The output should include "moving space 'messaging' from index 8 to 7"
+The result of function commands should include '-m space messaging --move 7'
+The result of function commands should not include '--move 6'
+End
+End
+
+Context 'when reordering changes the live layout'
+stateful_setup_fullscreen_gap() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"mail","display":2},
+			{"index":8,"label":"messaging","display":2},
+			{"index":9,"label":"music","display":2},
+			{"index":10,"label":"misc3","display":2}
+		]'
+}
+Before 'stateful_setup_fullscreen_gap'
+use_stateful_reorder() { yabai() { stateful_yabai "$@"; }; }
+Before 'use_stateful_reorder'
+
+It 'places messaging at the regular sixth position'
+When call reorder_spaces
+The status should be success
+The result of function stateful_messaging_location should equal '7	false'
+End
+End
+
 Context 'when a label has no space at all'
 setup_missing() {
 	SPACES_JSON='[{"index":1,"label":"web","display":1}]'
@@ -404,6 +573,31 @@ When call setup_spaces
 The status should be success
 The output should include 'final layout:'
 The output should not include 'repeating'
+The result of function commands should equal ''
+End
+End
+
+Context 'when a native full-screen space creates a valid index gap'
+fullscreen_layout_matches() {
+	SPACES_JSON='[
+			{"index":1,"label":"web","display":1},
+			{"index":2,"label":"code","display":1},
+			{"index":3,"label":"productivity","display":1},
+			{"index":4,"label":"misc1","display":1},
+			{"index":5,"label":"misc2","display":1},
+			{"index":6,"label":"","display":1,"is-native-fullscreen":true},
+			{"index":7,"label":"messaging","display":2},
+			{"index":8,"label":"mail","display":2},
+			{"index":9,"label":"music","display":2},
+			{"index":10,"label":"misc3","display":2}
+		]'
+}
+Before 'fullscreen_layout_matches'
+
+It 'accepts the regular desktop layout'
+When call setup_spaces
+The status should be success
+The output should include 'final layout:'
 The result of function commands should equal ''
 End
 End

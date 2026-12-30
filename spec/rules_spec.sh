@@ -285,6 +285,21 @@ The status should be success
 The result of function commands should equal '-m window 1 --space productivity'
 End
 
+Context 'when the main window is native full screen'
+native_fullscreen_main_window() {
+	WINDOWS_JSON='[
+			{"id":1,"app":"1Password","can-resize":true,"is-floating":false,"is-native-fullscreen":true}
+		]'
+}
+Before 'native_fullscreen_main_window'
+
+It 'leaves the full-screen window in its current space'
+When call move_1password_windows
+The status should be success
+The result of function commands should equal ''
+End
+End
+
 It 'leaves popups and other apps alone'
 When call move_1password_windows
 The status should be success

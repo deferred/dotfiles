@@ -44,5 +44,10 @@ yabai_soft() {
 spaces_table() {
 	local payload
 	payload="$(yabai_json -m query --spaces)" || return 1
-	jq -r 'sort_by(.index)[] | [.index, .display, .label] | @tsv' <<<"$payload"
+	jq -r '
+		sort_by(.index)[]
+		| select(."is-native-fullscreen" != true)
+		| [.index, .display, .label]
+		| @tsv
+	' <<<"$payload"
 }

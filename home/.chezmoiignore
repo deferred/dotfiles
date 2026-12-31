@@ -10,3 +10,7 @@
 .oh-my-zsh/custom/curl.zsh
 Library/
 {{- end }}
+{{ if or (ne .chezmoi.os "darwin") (ne .chezmoi.arch "arm64") }}
+.chezmoiscripts/macos/install-baton.sh
+Library/LaunchAgents/local.baton.plist
+{{ end }}

@@ -10,10 +10,6 @@
                             {
                                 "type": "basic",
                                 "conditions": [
-                                    {
-                                        "type": "input_source_if",
-                                        "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Colemak$" }]
-                                    },
                                     { "type": "variable_unless", "name": "extend_mode", "value": 1 }
                                 ],
                                 "from": {
@@ -27,10 +23,6 @@
                             {
                                 "type": "basic",
                                 "conditions": [
-                                    {
-                                        "type": "input_source_if",
-                                        "input_sources": [{ "input_source_id": "^com\\.apple\\.keylayout\\.Colemak$" }]
-                                    },
                                     { "type": "variable_unless", "name": "extend_mode", "value": 1 }
                                 ],
                                 "from": {
